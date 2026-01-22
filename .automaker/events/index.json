@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "evt-1769114579315-19cc5829",
+      "trigger": "feature_success",
+      "timestamp": "2026-01-22T20:42:59.315Z",
+      "featureName": "PGN Game Export",
+      "featureId": "pgn-export"
+    }
+  ]
+}

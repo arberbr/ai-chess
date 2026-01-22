@@ -1,0 +1,14 @@
+{
+  "id": "move-animation",
+  "category": "UI",
+  "title": "Smooth Piece Movement Animation",
+  "description": "Animate pieces smoothly gliding from source to destination square instead of instant teleportation. Include configurable animation speed and option to disable for faster play, improving visual appeal and move tracking.",
+  "status": "verified",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-21T23:14:18.597Z",
+  "updatedAt": "2026-01-21T23:28:33.204Z",
+  "startedAt": "2026-01-21T23:17:25.187Z",
+  "descriptionHistory": []
+}

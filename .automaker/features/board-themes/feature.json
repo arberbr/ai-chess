@@ -1,0 +1,14 @@
+{
+  "id": "board-themes",
+  "category": "UI",
+  "title": "Customizable Board Themes",
+  "description": "Provide multiple board color schemes (classic brown/cream, tournament green/white, blue/gray, wood texture) and piece sets (classical, modern, minimalist). Allow users to customize appearance with preview before applying.",
+  "status": "verified",
+  "priority": 3,
+  "complexity": "simple",
+  "dependencies": [],
+  "createdAt": "2026-01-21T23:14:18.600Z",
+  "updatedAt": "2026-01-22T15:59:17.824Z",
+  "startedAt": "2026-01-22T15:39:33.460Z",
+  "descriptionHistory": []
+}

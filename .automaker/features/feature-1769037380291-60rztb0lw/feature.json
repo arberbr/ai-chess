@@ -1,0 +1,16 @@
+{
+  "category": "ui",
+  "description": "Add explicit buttons for resigning the current game or offering a draw to the opponent. Handle draw offers appropriately in both AI and potential multiplayer modes.\n\n**Rationale:** Players need graceful ways to end games that are clearly lost or drawn. This is standard chess etiquette and prevents wasting time in hopeless positions.",
+  "title": "Resign and Offer Draw Options",
+  "status": "verified",
+  "id": "feature-1769037380291-60rztb0lw",
+  "descriptionHistory": [
+    {
+      "description": "Add explicit buttons for resigning the current game or offering a draw to the opponent. Handle draw offers appropriately in both AI and potential multiplayer modes.\n\n**Rationale:** Players need graceful ways to end games that are clearly lost or drawn. This is standard chess etiquette and prevents wasting time in hopeless positions.",
+      "timestamp": "2026-01-21T23:16:20.292Z",
+      "source": "initial"
+    }
+  ],
+  "startedAt": "2026-01-22T00:06:41.981Z",
+  "updatedAt": "2026-01-22T00:16:29.013Z"
+}

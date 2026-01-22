@@ -1,0 +1,14 @@
+{
+  "id": "move-time-controls",
+  "category": "Core",
+  "title": "Time Control System",
+  "description": "Add configurable time controls (blitz, rapid, classical) with countdown timers for each player. Track remaining time, handle time forfeit conditions, and display clocks for both players with visual warnings when running low on time.",
+  "status": "verified",
+  "priority": 1,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-21T23:14:18.588Z",
+  "updatedAt": "2026-01-22T09:18:07.936Z",
+  "startedAt": "2026-01-22T09:05:31.715Z",
+  "descriptionHistory": []
+}

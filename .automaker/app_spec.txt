@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project_specification>
+  <project_name>AI Chess Platform</project_name>
+
+  <overview>
+    AI Chess Platform is an interactive web-based chess application that allows users to play chess against AI opponents powered by large language models through the OpenRouter API. The platform supports two primary game modes: Human vs AI, where players can challenge AI opponents at various difficulty levels (beginner, intermediate, advanced, expert), and AI vs AI, where users can spectate matches between two AI models with different skill configurations. The application uses different LLM models and temperature settings based on difficulty level to simulate varying levels of chess expertise. The platform features a modern, responsive UI with a dark theme, real-time game state management, move validation using the chess.js library, and comprehensive game tracking including move history, captured pieces, material advantage calculation, and game status indicators.
+  </overview>
+
+  <technology_stack>
+    <technology>React 19.2 - Frontend UI framework</technology>
+    <technology>TypeScript 5.9 - Type-safe JavaScript</technology>
+    <technology>Vite 7.3 - Fast build tool and development server</technology>
+    <technology>Tailwind CSS 4.1 - Utility-first CSS framework</technology>
+    <technology>chess.js 1.4 - Chess move generation and validation library</technology>
+    <technology>OpenRouter API - AI model access gateway for LLM-powered chess moves</technology>
+    <technology>Radix UI - Accessible UI component primitives</technology>
+    <technology>Lucide React - Modern icon library</technology>
+    <technology>class-variance-authority - Component variant management</technology>
+    <technology>clsx/tailwind-merge - Conditional CSS class utilities</technology>
+    <technology>localStorage - Browser API for persisting API keys</technology>
+  </technology_stack>
+
+  <core_capabilities>
+    <capability>Human vs AI chess gameplay with selectable difficulty levels</capability>
+    <capability>AI vs AI spectator mode with configurable AI skill levels for both players</capability>
+    <capability>Multiple AI difficulty levels (beginner, intermediate, advanced, expert) using different LLM models</capability>
+    <capability>Dynamic AI model selection based on difficulty (Llama 3.2 3B for beginner, Llama 3.1 8B for intermediate, Gemini 2.0 Flash for advanced, DeepSeek Chat for expert)</capability>
+    <capability>Temperature-based move variation to simulate different skill levels</capability>
+    <capability>Interactive chess board with legal move highlighting and piece selection</capability>
+    <capability>Real-time game state tracking (check, checkmate, draw detection)</capability>
+    <capability>Move history display with standard algebraic notation</capability>
+    <capability>Captured pieces tracking with material advantage calculation</capability>
+    <capability>Undo move functionality (undoes both player and AI moves in Human vs AI mode)</capability>
+    <capability>Game reset capability</capability>
+    <capability>API key management with secure storage in localStorage</capability>
+    <capability>Flippable board orientation based on player color selection</capability>
+    <capability>Automatic pawn promotion to queen</capability>
+    <capability>Graceful error handling with fallback to random legal moves</capability>
+  </core_capabilities>
+
+  <implemented_features>
+    <feature>
+      <name>Game Setup Interface</name>
+      <description>A configuration screen allowing users to set game mode (Human vs AI or AI vs AI), select their color when playing against AI, configure AI difficulty levels, and enter their OpenRouter API key. The API key is persisted in localStorage for convenience.</description>
+      <file_locations>
+        <location>src/components/GameSetup.tsx</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Interactive Chess Board</name>
+      <description>A fully functional 8x8 chess board with Unicode piece rendering, square highlighting for selected pieces and legal moves, capture indicators, last move highlighting, and board flipping support. Uses a modern green/cream color palette with responsive sizing.</description>
+      <file_locations>
+        <location>src/components/ChessBoard.tsx</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Chess Game Engine Integration</name>
+      <description>Complete integration with chess.js library for move validation, legal move generation, FEN position handling, game state detection (check, checkmate, stalemate, draw), and move history tracking. Includes utility functions for UCI move format conversion and pawn promotion detection.</description>
+      <file_locations>
+        <location>src/utils/chess.ts</location>
+        <location>src/hooks/useChessGame.ts</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>AI Move Generation via OpenRouter</name>
+      <description>LLM-based chess AI using OpenRouter API with difficulty-based model selection and temperature tuning. System prompts are tailored per difficulty level to guide AI behavior. Includes robust error handling with fallback to random legal moves when AI returns invalid moves.</description>
+      <file_locations>
+        <location>src/utils/openrouter.ts</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Game State Management Hook</name>
+      <description>Custom React hook (useChessGame) managing all game logic including turn management, AI move triggering, move validation, piece selection, undo functionality, and game end detection. Handles both Human vs AI and AI vs AI modes with appropriate timing and state updates.</description>
+      <file_locations>
+        <location>src/hooks/useChessGame.ts</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Game Status Display</name>
+      <description>Real-time status component showing current turn, check/checkmate/draw states, AI thinking indicator with spinner, and move counter. Displays appropriate badges for human vs AI players.</description>
+      <file_locations>
+        <location>src/components/GameStatus.tsx</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Move History Panel</name>
+      <description>Scrollable move history display showing all moves in standard algebraic notation, grouped by move pairs (white/black). Features auto-scroll to latest move and visual highlighting of the most recent move pair.</description>
+      <file_locations>
+        <location>src/components/MoveHistory.tsx</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Captured Pieces Display</name>
+      <description>Visual display of captured pieces organized by capturing player, sorted by piece value (queen, rook, bishop, knight, pawn). Calculates and displays material advantage for the leading player.</description>
+      <file_locations>
+        <location>src/components/CapturedPieces.tsx</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Player Information Panel</name>
+      <description>Card component showing both players with their type (Human/AI) and difficulty level badges. Uses distinct icons for human players vs AI bots.</description>
+      <file_locations>
+        <location>src/components/Game.tsx</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Modern Dark Theme UI</name>
+      <description>Custom dark theme with blue undertones using OKLCH color space, glass-morphism card effects, subtle animations, custom scrollbar styling, and responsive typography. Includes custom CSS variables for chess board colors and theme consistency.</description>
+      <file_locations>
+        <location>src/index.css</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Reusable UI Components</name>
+      <description>Set of styled UI components built on Radix UI primitives including Button, Card, Select, Input, Badge, and ScrollArea components with consistent theming and variant support.</description>
+      <file_locations>
+        <location>src/components/ui/button.tsx</location>
+        <location>src/components/ui/card.tsx</location>
+        <location>src/components/ui/select.tsx</location>
+        <location>src/components/ui/input.tsx</location>
+        <location>src/components/ui/badge.tsx</location>
+        <location>src/components/ui/scroll-area.tsx</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>Type Definitions</name>
+      <description>Comprehensive TypeScript type definitions for chess pieces, squares, game modes, difficulty levels, player configurations, moves, game state, and AI responses ensuring type safety throughout the application.</description>
+      <file_locations>
+        <location>src/types/chess.ts</location>
+      </file_locations>
+    </feature>
+    <feature>
+      <name>PGN Game Export</name>
+      <description>Enable exporting completed games to PGN (Portable Game Notation) format with metadata including player names, date, result, and full move history. Allow users to download games for analysis in external chess software.</description>
+    </feature>
+  </implemented_features>
+
+  <additional_requirements>
+    <requirement>OpenRouter API key required for AI functionality (free tier models available)</requirement>
+    <requirement>Modern web browser with ES2020+ support</requirement>
+    <requirement>Node.js for development environment</requirement>
+    <requirement>Internet connection required for AI move generation</requirement>
+  </additional_requirements>
+
+  <development_guidelines>
+    <guideline>TypeScript strict mode enabled with no unused locals/parameters</guideline>
+    <guideline>Path aliases configured (@/* maps to src/*)</guideline>
+    <guideline>Component-based architecture with separation of concerns</guideline>
+    <guideline>Custom hooks for complex state management</guideline>
+    <guideline>Utility functions isolated in dedicated modules</guideline>
+    <guideline>Tailwind CSS for styling with custom theme configuration</guideline>
+    <guideline>React 19 with modern hooks patterns</guideline>
+    <guideline>Error boundaries and graceful error handling for API failures</guideline>
+  </development_guidelines>
+
+  <implementation_roadmap>
+    <phase>
+      <name>Core Chess Engine</name>
+      <status>completed</status>
+      <description>Chess.js integration with move validation, legal move generation, game state detection, and FEN handling</description>
+    </phase>
+    <phase>
+      <name>Interactive UI</name>
+      <status>completed</status>
+      <description>React-based chess board component with piece rendering, move highlighting, and responsive design</description>
+    </phase>
+    <phase>
+      <name>AI Integration</name>
+      <status>completed</status>
+      <description>OpenRouter API integration with difficulty-based model selection, prompt engineering, and error handling</description>
+    </phase>
+    <phase>
+      <name>Game Modes</name>
+      <status>completed</status>
+      <description>Human vs AI and AI vs AI game modes with appropriate controls and state management</description>
+    </phase>
+    <phase>
+      <name>Game Features</name>
+      <status>completed</status>
+      <description>Move history, captured pieces, undo functionality, game reset, and status displays</description>
+    </phase>
+    <phase>
+      <name>Polish &amp; UX</name>
+      <status>completed</status>
+      <description>Dark theme, animations, loading states, error messages, and responsive layout</description>
+    </phase>
+  </implementation_roadmap>
+</project_specification>

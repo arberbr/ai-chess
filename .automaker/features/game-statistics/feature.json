@@ -1,0 +1,16 @@
+{
+  "id": "game-statistics",
+  "category": "Core",
+  "title": "Game Statistics Dashboard",
+  "description": "Track and display player statistics including games played, win/loss/draw records, average game length, favorite openings, and performance by difficulty level. Persist stats in localStorage with visual charts and graphs.",
+  "status": "verified",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [
+    "game-save-resume"
+  ],
+  "createdAt": "2026-01-21T23:14:18.599Z",
+  "updatedAt": "2026-01-22T18:45:59.491Z",
+  "startedAt": "2026-01-22T18:36:54.534Z",
+  "descriptionHistory": []
+}

@@ -1,0 +1,18 @@
+{
+  "id": "chess-puzzle-mode",
+  "category": "Core",
+  "title": "Chess Puzzle Training Mode",
+  "description": "Add a puzzle mode with curated tactical positions where users must find the best move sequence. Include difficulty ratings, solution verification, hint system, and puzzle database with categories (pins, forks, checkmates, endgames).",
+  "status": "verified",
+  "priority": 3,
+  "complexity": "complex",
+  "dependencies": [
+    "fen-position-import",
+    "move-hints",
+    "game-analysis-mode"
+  ],
+  "createdAt": "2026-01-21T23:14:18.606Z",
+  "updatedAt": "2026-01-22T18:17:10.552Z",
+  "startedAt": "2026-01-22T18:02:13.280Z",
+  "descriptionHistory": []
+}

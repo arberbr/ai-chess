@@ -1,0 +1,14 @@
+{
+  "id": "position-evaluation",
+  "category": "Core",
+  "title": "Position Evaluation Display",
+  "description": "Show real-time position evaluation using AI or basic heuristics (material count, piece activity, king safety). Display as a horizontal bar or numeric score showing which side has the advantage and by how much.",
+  "status": "verified",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-21T23:14:18.594Z",
+  "updatedAt": "2026-01-22T15:35:29.351Z",
+  "startedAt": "2026-01-22T15:33:07.303Z",
+  "descriptionHistory": []
+}

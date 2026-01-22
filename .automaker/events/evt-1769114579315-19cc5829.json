@@ -1,0 +1,11 @@
+{
+  "id": "evt-1769114579315-19cc5829",
+  "trigger": "feature_success",
+  "timestamp": "2026-01-22T20:42:59.315Z",
+  "projectPath": "D:\\_CODE/ai-chess",
+  "projectName": "ai-chess",
+  "featureId": "pgn-export",
+  "featureName": "PGN Game Export",
+  "error": "Feature completed in 466s - auto-verified",
+  "passes": true
+}

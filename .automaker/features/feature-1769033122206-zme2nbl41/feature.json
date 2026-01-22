@@ -1,0 +1,35 @@
+{
+  "category": "Uncategorized",
+  "description": "Build a AI chess platform where players can be either human vs AI, or AI vs AI. The user can choose difficulty level of the AI and same goes when the user sets up 2 AI models to play against each other (the player can choose the level for each AI model).\n\nThe platform needs to use react, typescript, vite, shadcn and openrouter for loading the models.",
+  "title": "",
+  "images": [],
+  "imagePaths": [],
+  "textFilePaths": [],
+  "skipTests": true,
+  "model": "opus",
+  "thinkingLevel": "none",
+  "reasoningEffort": "none",
+  "priority": 1,
+  "planningMode": "skip",
+  "requirePlanApproval": false,
+  "dependencies": [],
+  "workMode": "current",
+  "titleGenerating": false,
+  "status": "verified",
+  "id": "feature-1769033122206-zme2nbl41",
+  "descriptionHistory": [
+    {
+      "description": "Build a AI chess platform where players can be either human vs AI, or AI vs AI. The user can choose difficulty level of the AI and same goes when the user sets up 2 AI models to play against each other (the player can choose the level for each AI model).",
+      "timestamp": "2026-01-21T22:05:22.266Z",
+      "source": "initial"
+    },
+    {
+      "description": "Build a AI chess platform where players can be either human vs AI, or AI vs AI. The user can choose difficulty level of the AI and same goes when the user sets up 2 AI models to play against each other (the player can choose the level for each AI model).\n\nThe platform needs to use react, typescript, vite, shadcn and openrouter for loading the models.",
+      "timestamp": "2026-01-21T22:06:08.498Z",
+      "source": "edit"
+    }
+  ],
+  "startedAt": "2026-01-21T22:06:54.817Z",
+  "updatedAt": "2026-01-21T22:19:13.040Z",
+  "justFinishedAt": "2026-01-21T22:19:13.040Z"
+}
