@@ -1,0 +1,12 @@
+{
+  "id": "dark-square-strategy",
+  "category": "Training",
+  "title": "Square Color Strategy Trainer",
+  "description": "Specialized training focusing on dark/light square weaknesses, bishop pairs, and square control strategies. Interactive lessons with positional exercises.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.884Z",
+  "updatedAt": "2026-01-22T21:11:12.884Z"
+}

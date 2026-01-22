@@ -12,12 +12,16 @@
     <technology>Vite 7.3 - Fast build tool and development server</technology>
     <technology>Tailwind CSS 4.1 - Utility-first CSS framework</technology>
     <technology>chess.js 1.4 - Chess move generation and validation library</technology>
+    <technology>Stockfish.js 10.0 - Chess engine for AI opponent</technology>
     <technology>OpenRouter API - AI model access gateway for LLM-powered chess moves</technology>
     <technology>Radix UI - Accessible UI component primitives</technology>
     <technology>Lucide React - Modern icon library</technology>
     <technology>class-variance-authority - Component variant management</technology>
     <technology>clsx/tailwind-merge - Conditional CSS class utilities</technology>
-    <technology>localStorage - Browser API for persisting API keys</technology>
+    <technology>localStorage - Browser API for persisting data</technology>
+    <technology>Playwright - End-to-end testing framework</technology>
+    <technology>PostCSS - CSS transformation tool</technology>
+    <technology>Autoprefixer - CSS vendor prefixing</technology>
   </technology_stack>
 
   <core_capabilities>
@@ -132,6 +136,126 @@
     <feature>
       <name>PGN Game Export</name>
       <description>Enable exporting completed games to PGN (Portable Game Notation) format with metadata including player names, date, result, and full move history. Allow users to download games for analysis in external chess software.</description>
+    </feature>
+    <feature>
+      <name>FEN Position Import</name>
+      <description>Allow users to start games from custom FEN positions for practicing specific scenarios, endgames, or puzzles. Include FEN validation, position editor UI, and ability to save/load position presets.</description>
+    </feature>
+    <feature>
+      <name>AI vs AI Spectator Controls</name>
+      <description>Add playback controls for AI vs AI games including pause/resume, speed adjustment (slow, normal, fast), and step-through mode to advance one move at a time. Enhances the spectating experience with more control.</description>
+    </feature>
+    <feature>
+      <name>Customizable Board Themes</name>
+      <description>Provide multiple board color schemes (classic brown/cream, tournament green/white, blue/gray, wood texture) and piece sets (classical, modern, minimalist). Allow users to customize appearance with preview before applying.</description>
+    </feature>
+    <feature>
+      <name>Chess Puzzle Training Mode</name>
+      <description>Add a puzzle mode with curated tactical positions where users must find the best move sequence. Include difficulty ratings, solution verification, hint system, and puzzle database with categories (pins, forks, checkmates, endgames).</description>
+    </feature>
+    <feature>
+      <name>Feature: feature-1769033122206-zme2nbl41</name>
+      <description>Build a AI chess platform where players can be either human vs AI, or AI vs AI. The user can choose difficulty level of the AI and same goes when the user sets up 2 AI models to play against each other (the player can choose the level for each AI model).
+
+The platform needs to use react, typescript, vite, shadcn and openrouter for loading the models.</description>
+    </feature>
+    <feature>
+      <name>Fix premature game continuation after checkmate</name>
+      <description>When one side is checkmated, the opponent keeps trying for attempts when the game has ended. Check that end game conditions are properly met.</description>
+    </feature>
+    <feature>
+      <name>Redesign UI with modern layout and captured pieces display</name>
+      <description>Change entirely the user interface. Make it more modern looking. Keep it simple, but modern. On game screen, place the chess board on the right, and the moves log pane on the right. Also show the list of pieces captured by each side.</description>
+    </feature>
+    <feature>
+      <name>Reorganize game screen layout to side-by-side columns</name>
+      <description>On game screen, this element grid lg:grid-cols-[1fr,320px] gap-6 animate-fade-in, contains two divs with classes space-y-4. Show those two divs, side by side, not one below the other.</description>
+    </feature>
+    <feature>
+      <name>Stockfish Integration</name>
+      <description>Integrate Stockfish or similar strong chess engine as an AI opponent option and analysis tool. Provide engine evaluation scores and best move suggestions during analysis.
+
+**Rationale:** Stockfish is the gold standard for chess AI. Users expect access to strong, well-known engines for serious practice and analysis. This adds credibility and competitive depth.</description>
+    </feature>
+    <feature>
+      <name>Piece Movement Validation Preview</name>
+      <description>Highlight legal move squares when hovering over or selecting a piece. Show which squares the piece can move to before committing to the move.
+
+**Rationale:** This assists learning and reduces illegal move attempts. It&apos;s a quality-of-life feature that modern chess apps universally provide, making the interface more intuitive and user-friendly.</description>
+    </feature>
+    <feature>
+      <name>Resign and Offer Draw Options</name>
+      <description>Add explicit buttons for resigning the current game or offering a draw to the opponent. Handle draw offers appropriately in both AI and potential multiplayer modes.
+
+**Rationale:** Players need graceful ways to end games that are clearly lost or drawn. This is standard chess etiquette and prevents wasting time in hopeless positions.</description>
+    </feature>
+    <feature>
+      <name>Tutorial Mode for Beginners</name>
+      <description>Interactive lessons teaching chess basics: how pieces move, special rules (castling, en passant), check/checkmate concepts, and basic tactics. Include progressive challenges.
+
+**Rationale:** New players need structured learning before enjoying the game. A built-in tutorial removes barriers to entry and expands the potential user base significantly.</description>
+    </feature>
+    <feature>
+      <name>Game History and Replay Library</name>
+      <description>Store all completed games with ability to browse, search, and replay past matches. Include filtering by opponent type, result, date, and opening played.
+
+**Rationale:** Players want to review their games to learn from mistakes and celebrate victories. This creates long-term engagement and enables self-improvement without external tools.</description>
+    </feature>
+    <feature>
+      <name>Post-Game Analysis Mode</name>
+      <description>Add an analysis mode after game completion that allows users to navigate through move history, view board positions at any point, and explore alternative variations. Include forward/backward navigation and jump-to-move functionality.</description>
+    </feature>
+    <feature>
+      <name>Save and Resume Games</name>
+      <description>Enable saving in-progress games to localStorage with ability to resume later. Store complete game state including position, move history, time remaining, and player configurations, with a list of saved games to choose from.</description>
+    </feature>
+    <feature>
+      <name>Game Statistics Dashboard</name>
+      <description>Track and display player statistics including games played, win/loss/draw records, average game length, favorite openings, and performance by difficulty level. Persist stats in localStorage with visual charts and graphs.</description>
+    </feature>
+    <feature>
+      <name>Manual Pawn Promotion Selection</name>
+      <description>Replace automatic queen promotion with a modal dialog allowing players to choose promotion piece (queen, rook, bishop, knight). Essential for advanced tactics like underpromotion to avoid stalemate or achieve specific tactical goals.</description>
+    </feature>
+    <feature>
+      <name>Smooth Piece Movement Animation</name>
+      <description>Animate pieces smoothly gliding from source to destination square instead of instant teleportation. Include configurable animation speed and option to disable for faster play, improving visual appeal and move tracking.</description>
+    </feature>
+    <feature>
+      <name>Move Hint System</name>
+      <description>Provide an optional hint button that suggests a good move for the human player using AI analysis. Limits hints per game to maintain challenge while helping beginners learn, with visual highlighting of the suggested move.</description>
+    </feature>
+    <feature>
+      <name>Time Control System</name>
+      <description>Add configurable time controls (blitz, rapid, classical) with countdown timers for each player. Track remaining time, handle time forfeit conditions, and display clocks for both players with visual warnings when running low on time.</description>
+    </feature>
+    <feature>
+      <name>Enhanced Move Feedback</name>
+      <description>Provide visual and textual feedback for illegal move attempts, explaining why a move is invalid (piece movement rules, check situations, etc.). Helps beginners understand chess rules and learn from mistakes.</description>
+    </feature>
+    <feature>
+      <name>AI Model Comparison Mode</name>
+      <description>Allow users to select specific LLM models for each AI player in AI vs AI mode, enabling direct comparison of different models&apos; chess abilities. Display model names in player cards and track win rates per model.</description>
+    </feature>
+    <feature>
+      <name>Chess Opening Book Integration</name>
+      <description>Integrate a chess opening database to enable the AI to follow established opening theory for the first 8-12 moves. This improves game quality and reduces API calls during the opening phase by using pre-computed optimal moves.</description>
+    </feature>
+    <feature>
+      <name>Position Evaluation Display</name>
+      <description>Show real-time position evaluation using AI or basic heuristics (material count, piece activity, king safety). Display as a horizontal bar or numeric score showing which side has the advantage and by how much.</description>
+    </feature>
+    <feature>
+      <name>Audio Feedback System</name>
+      <description>Add sound effects for moves, captures, check, checkmate, and illegal move attempts. Include toggle to enable/disable sounds and volume control, with different sound sets for various game events to enhance user experience.</description>
+    </feature>
+    <feature>
+      <name>Mobile Touch Optimization</name>
+      <description>Enhance mobile and tablet experience with touch-optimized piece dragging, larger touch targets, simplified UI layout for small screens, and gesture support. Ensure board scaling and button sizing works well on all device sizes.</description>
+    </feature>
+    <feature>
+      <name>Advanced Draw Detection</name>
+      <description>Implement automatic detection and claiming of draws by threefold repetition and fifty-move rule, beyond chess.js basic stalemate detection. Notify players when draw conditions are met with option to claim or continue.</description>
     </feature>
   </implemented_features>
 

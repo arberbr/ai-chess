@@ -1,0 +1,12 @@
+{
+  "id": "blindfold-mode",
+  "category": "Training",
+  "title": "Blindfold Chess Mode",
+  "description": "Advanced training mode where the board is hidden and players must visualize positions using only move notation. Optional partial visibility settings for gradual difficulty increase.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.839Z",
+  "updatedAt": "2026-01-22T21:11:12.839Z"
+}

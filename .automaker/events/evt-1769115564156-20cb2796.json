@@ -1,0 +1,11 @@
+{
+  "id": "evt-1769115564156-20cb2796",
+  "trigger": "feature_success",
+  "timestamp": "2026-01-22T20:59:24.156Z",
+  "projectPath": "D:\\_CODE/ai-chess",
+  "projectName": "ai-chess",
+  "featureId": "fen-position-import",
+  "featureName": "FEN Position Import",
+  "error": "Feature completed in 909s - auto-verified",
+  "passes": true
+}

@@ -12,6 +12,8 @@ import {
   DrawReason,
   IllegalMoveInfo,
   StockfishLevel,
+  SpectatorState,
+  SPECTATOR_SPEED_DELAYS,
 } from '../types/chess';
 import {
   createChessInstance,
@@ -50,10 +52,12 @@ interface UseChessGameOptions {
   animationSettings?: AnimationSettings;
   openingBookConfig?: OpeningBookConfig;
   initialState?: InitialGameState;
+  spectatorState?: SpectatorState; // Spectator controls for AI vs AI mode
   onGameEnd?: (result: string, openingName?: string) => void;
   onMoveComplete?: (result: MoveResult) => void;
   onIllegalMove?: (info: IllegalMoveInfo) => void;
   onOpeningBookMove?: (openingName: string) => void;
+  onSpectatorStepConsumed?: () => void; // Called when a step is consumed in step mode
 }
 
 export type DrawOfferStatus = 'none' | 'pending' | 'accepted' | 'declined';
@@ -104,10 +108,12 @@ export function useChessGame({
   animationSettings = DEFAULT_ANIMATION_SETTINGS,
   openingBookConfig = DEFAULT_OPENING_BOOK_CONFIG,
   initialState,
+  spectatorState,
   onGameEnd,
   onMoveComplete,
   onIllegalMove,
   onOpeningBookMove,
+  onSpectatorStepConsumed,
 }: UseChessGameOptions): UseChessGameReturn {
   // Create initial chess instance - need to handle initialState
   const chessRef = useRef<Chess>(null as unknown as Chess);
@@ -366,10 +372,45 @@ export function useChessGame({
       (currentPlayer.difficulty || currentPlayer.model || currentPlayer.stockfishLevel);
 
     if (shouldAIPlay) {
+      // Check spectator controls for AI vs AI mode
+      const isAIvsAI = settings.mode === 'ai-vs-ai';
+
+      // If in AI vs AI mode with spectator controls
+      if (isAIvsAI && spectatorState) {
+        // If paused and not in step mode, don't proceed
+        if (spectatorState.isPaused && !spectatorState.isStepMode) {
+          return;
+        }
+
+        // If in step mode, only proceed if there's a pending step
+        if (spectatorState.isStepMode && !spectatorState.pendingStep) {
+          return;
+        }
+      }
+
+      // Calculate delay based on spectator speed (for AI vs AI) or default delay
+      const baseDelay = isAIvsAI && spectatorState
+        ? SPECTATOR_SPEED_DELAYS[spectatorState.speed]
+        : 500;
+
       // Add a small delay for AI moves so the board updates are visible
       const timer = setTimeout(() => {
         // Final check before making move - game might have ended during the delay
         if (!chessRef.current.isGameOver() && !isProcessingAIMove.current) {
+          // Re-check spectator state before making the move
+          if (isAIvsAI && spectatorState) {
+            if (spectatorState.isPaused && !spectatorState.isStepMode) {
+              return;
+            }
+            if (spectatorState.isStepMode && !spectatorState.pendingStep) {
+              return;
+            }
+            // Consume the step if in step mode
+            if (spectatorState.isStepMode && spectatorState.pendingStep && onSpectatorStepConsumed) {
+              onSpectatorStepConsumed();
+            }
+          }
+
           makeAIMove(
             currentPlayer.difficulty,
             currentColor,
@@ -378,11 +419,11 @@ export function useChessGame({
             currentPlayer.stockfishLevel
           );
         }
-      }, 500);
+      }, baseDelay);
 
       return () => clearTimeout(timer);
     }
-  }, [gameState.turn, gameState.isGameOver, settings, isThinking, makeAIMove]);
+  }, [gameState.turn, gameState.isGameOver, settings, isThinking, makeAIMove, spectatorState, onSpectatorStepConsumed]);
 
   const selectSquare = useCallback(
     (square: Square) => {

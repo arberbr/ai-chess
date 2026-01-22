@@ -1,0 +1,14 @@
+{
+  "id": "critical-position-alerts",
+  "category": "Analysis",
+  "title": "Critical Moment Detection",
+  "description": "Automatically identifies and bookmarks critical positions in games where significant evaluation swings occurred. Enables focused review of game-deciding moments.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [
+    "mistake-analyzer"
+  ],
+  "createdAt": "2026-01-22T21:11:12.864Z",
+  "updatedAt": "2026-01-22T21:11:12.864Z"
+}

@@ -13,7 +13,7 @@ import { useBoardTheme } from '@/hooks/useBoardTheme';
 
 type AppState =
   | { view: 'setup' }
-  | { view: 'game'; settings: GameSettings; apiKey: string; animationSettings: AnimationSettings; soundSettings: SoundSettings; savedGame?: SavedGame }
+  | { view: 'game'; settings: GameSettings; apiKey: string; animationSettings: AnimationSettings; soundSettings: SoundSettings; savedGame?: SavedGame; initialFen?: string }
   | { view: 'lessons' }
   | { view: 'lesson-player'; lessonId: string }
   | { view: 'saved-games' }
@@ -50,6 +50,10 @@ function App() {
 
   const handleStartGame = (settings: GameSettings, apiKey: string) => {
     setAppState({ view: 'game', settings, apiKey, animationSettings, soundSettings });
+  };
+
+  const handleStartGameFromFen = (settings: GameSettings, apiKey: string, fen: string) => {
+    setAppState({ view: 'game', settings, apiKey, animationSettings, soundSettings, initialFen: fen });
   };
 
   const handleBackToSetup = () => {
@@ -121,6 +125,7 @@ function App() {
         boardTheme={boardTheme}
         pieceSet={pieceSet}
         savedGame={appState.savedGame}
+        initialFen={appState.initialFen}
       />
     );
   }
@@ -197,6 +202,7 @@ function App() {
   return (
     <GameSetup
       onStartGame={handleStartGame}
+      onStartGameFromFen={handleStartGameFromFen}
       onGoToLessons={handleGoToLessons}
       onGoToSavedGames={handleGoToSavedGames}
       onGoToPuzzles={handleGoToPuzzles}

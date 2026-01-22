@@ -1,0 +1,15 @@
+{
+  "id": "study-mode",
+  "category": "Training",
+  "title": "Structured Study Sessions",
+  "description": "Create organized study plans with mixed training content (puzzles, games, analysis, theory). Tracks study time and progress through curriculum with spaced repetition.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "complex",
+  "dependencies": [
+    "position-challenges",
+    "opening-repertoire-builder"
+  ],
+  "createdAt": "2026-01-22T21:11:12.861Z",
+  "updatedAt": "2026-01-22T21:11:12.861Z"
+}

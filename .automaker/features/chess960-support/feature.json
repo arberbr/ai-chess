@@ -1,0 +1,12 @@
+{
+  "id": "chess960-support",
+  "category": "Core",
+  "title": "Chess960/Fischer Random Chess",
+  "description": "Support for Chess960 variant with random starting positions. Includes position generator, specialized castling rules, and separate statistics tracking.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.879Z",
+  "updatedAt": "2026-01-22T21:11:12.879Z"
+}

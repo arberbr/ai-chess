@@ -1,0 +1,14 @@
+{
+  "id": "position-challenges",
+  "category": "Training",
+  "title": "Daily Position Challenges",
+  "description": "Curated daily chess puzzles with varying difficulty and themes (tactics, endgames, strategy). Tracks completion streaks and awards badges for consistent solving.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [
+    "chess-puzzle-mode"
+  ],
+  "createdAt": "2026-01-22T21:11:12.830Z",
+  "updatedAt": "2026-01-22T21:11:12.830Z"
+}

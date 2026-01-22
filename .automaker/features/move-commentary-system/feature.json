@@ -1,0 +1,12 @@
+{
+  "id": "move-commentary-system",
+  "category": "Analysis",
+  "title": "AI-Generated Move Commentary",
+  "description": "Provide natural language explanations for AI moves using LLM analysis. Explains strategic intentions, tactical motifs, and positional considerations for educational value.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.828Z",
+  "updatedAt": "2026-01-22T21:11:12.828Z"
+}

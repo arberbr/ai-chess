@@ -1,0 +1,14 @@
+{
+  "id": "position-bookmarks",
+  "category": "Organization",
+  "title": "Position Bookmark System",
+  "description": "Save interesting positions from any game with notes for later study. Quick access to bookmarked positions with categorization and search functionality.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "simple",
+  "dependencies": [
+    "board-editor"
+  ],
+  "createdAt": "2026-01-22T21:11:12.881Z",
+  "updatedAt": "2026-01-22T21:11:12.881Z"
+}

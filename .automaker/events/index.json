@@ -2,6 +2,25 @@
   "version": 1,
   "events": [
     {
+      "id": "evt-1769115861205-02e6ba13",
+      "trigger": "auto_mode_complete",
+      "timestamp": "2026-01-22T21:04:21.205Z"
+    },
+    {
+      "id": "evt-1769115858026-ee8bb160",
+      "trigger": "feature_success",
+      "timestamp": "2026-01-22T21:04:18.026Z",
+      "featureName": "AI vs AI Spectator Controls",
+      "featureId": "spectator-controls"
+    },
+    {
+      "id": "evt-1769115564156-20cb2796",
+      "trigger": "feature_success",
+      "timestamp": "2026-01-22T20:59:24.156Z",
+      "featureName": "FEN Position Import",
+      "featureId": "fen-position-import"
+    },
+    {
       "id": "evt-1769114579315-19cc5829",
       "trigger": "feature_success",
       "timestamp": "2026-01-22T20:42:59.315Z",

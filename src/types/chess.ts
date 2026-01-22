@@ -387,3 +387,26 @@ export interface GameHistoryFilter {
   opening?: string;
   searchQuery?: string;
 }
+
+// Spectator controls for AI vs AI games
+export type SpectatorSpeed = 'slow' | 'normal' | 'fast';
+
+export interface SpectatorState {
+  isPaused: boolean;
+  speed: SpectatorSpeed;
+  isStepMode: boolean;
+  pendingStep: boolean; // When in step mode, indicates a step has been requested
+}
+
+// Delay in milliseconds between AI moves for each speed
+export const SPECTATOR_SPEED_DELAYS: Record<SpectatorSpeed, number> = {
+  slow: 2000,
+  normal: 1000,
+  fast: 300,
+};
+
+export const SPECTATOR_SPEED_LABELS: Record<SpectatorSpeed, string> = {
+  slow: '0.5x',
+  normal: '1x',
+  fast: '2x',
+};

@@ -1,0 +1,14 @@
+{
+  "id": "game-annotations",
+  "category": "Analysis",
+  "title": "User Game Annotations",
+  "description": "Enable players to add text comments, variations, and annotations to specific moves in completed games. Supports markdown formatting and diagram embedding.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "moderate",
+  "dependencies": [
+    "game-analysis-mode"
+  ],
+  "createdAt": "2026-01-22T21:11:12.836Z",
+  "updatedAt": "2026-01-22T21:11:12.836Z"
+}

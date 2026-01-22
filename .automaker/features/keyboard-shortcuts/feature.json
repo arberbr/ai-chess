@@ -1,0 +1,12 @@
+{
+  "id": "keyboard-shortcuts",
+  "category": "UI",
+  "title": "Comprehensive Keyboard Navigation",
+  "description": "Implement full keyboard control for piece selection, movement, game navigation, and menu operations. Includes customizable hotkey bindings and on-screen shortcut reference.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "simple",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.841Z",
+  "updatedAt": "2026-01-22T21:11:12.841Z"
+}

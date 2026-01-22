@@ -5,11 +5,13 @@ import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { GameMode, DifficultyLevel, GameSettings, PlayerConfig, AnimationSettings, AnimationSpeed, TimeControlType, TIME_CONTROL_PRESETS, SoundSettings, AVAILABLE_MODELS, AIEngineType, STOCKFISH_PRESETS, StockfishLevel, ThemeSettings, BoardThemeId, PieceSetId } from '@/types/chess';
-import { Bot, User, Eye, EyeOff, ExternalLink, Clock, Volume2, VolumeX, Cpu, GraduationCap, Palette, ChevronDown, ChevronUp, FolderOpen, Target, Trophy, BarChart3 } from 'lucide-react';
+import { Bot, User, Eye, EyeOff, ExternalLink, Clock, Volume2, VolumeX, Cpu, GraduationCap, Palette, ChevronDown, ChevronUp, FolderOpen, Target, Trophy, BarChart3, FileInput } from 'lucide-react';
 import { ThemeCustomizerCompact } from '@/components/ThemeCustomizer';
+import { FenImportModal } from '@/components/FenImportModal';
 
 interface GameSetupProps {
   onStartGame: (settings: GameSettings, apiKey: string) => void;
+  onStartGameFromFen: (settings: GameSettings, apiKey: string, fen: string) => void;
   onGoToLessons: () => void;
   onGoToSavedGames: () => void;
   onGoToPuzzles: () => void;
@@ -53,6 +55,7 @@ const TIME_CONTROL_OPTIONS: { value: TimeControlType; label: string; description
 
 export const GameSetup: React.FC<GameSetupProps> = ({
   onStartGame,
+  onStartGameFromFen,
   onGoToLessons,
   onGoToSavedGames,
   onGoToPuzzles,
@@ -68,6 +71,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   onThemeReset,
 }) => {
   const [showThemeCustomizer, setShowThemeCustomizer] = useState(false);
+  const [showFenImportModal, setShowFenImportModal] = useState(false);
   const [mode, setMode] = useState<GameMode>('human-vs-ai');
   const [humanColor, setHumanColor] = useState<'white' | 'black'>('white');
   const [aiDifficulty, setAiDifficulty] = useState<DifficultyLevel>('intermediate');
@@ -176,6 +180,98 @@ export const GameSetup: React.FC<GameSetupProps> = ({
     };
 
     onStartGame({ mode, whitePlayer, blackPlayer, timeControl }, apiKey);
+  };
+
+  const handleStartFromFen = (fen: string) => {
+    // Only require API key if using OpenRouter
+    const needsApiKey = mode === 'human-vs-ai'
+      ? aiEngine === 'openrouter'
+      : (whiteEngine === 'openrouter' || blackEngine === 'openrouter');
+
+    if (needsApiKey && !apiKey.trim()) {
+      alert('Please enter your OpenRouter API key');
+      return;
+    }
+
+    // Save API key to localStorage
+    if (apiKey.trim()) {
+      localStorage.setItem('openrouter_api_key', apiKey);
+    }
+
+    let whitePlayer: PlayerConfig;
+    let blackPlayer: PlayerConfig;
+
+    if (mode === 'human-vs-ai') {
+      const aiPlayerConfig: PlayerConfig = aiEngine === 'stockfish'
+        ? {
+            type: 'ai',
+            engine: 'stockfish',
+            stockfishLevel: stockfishLevel,
+            modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish'
+          }
+        : {
+            type: 'ai',
+            engine: 'openrouter',
+            difficulty: aiDifficulty
+          };
+
+      if (humanColor === 'white') {
+        whitePlayer = { type: 'human' };
+        blackPlayer = aiPlayerConfig;
+      } else {
+        whitePlayer = aiPlayerConfig;
+        blackPlayer = { type: 'human' };
+      }
+    } else {
+      // AI vs AI mode
+      if (whiteEngine === 'stockfish') {
+        whitePlayer = {
+          type: 'ai',
+          engine: 'stockfish',
+          stockfishLevel: whiteStockfishLevel,
+          modelName: STOCKFISH_PRESETS.find(p => p.level === whiteStockfishLevel)?.name || 'Stockfish'
+        };
+      } else if (useDirectModelSelection) {
+        const whiteModel = AVAILABLE_MODELS.find(m => m.id === whiteAIModel);
+        whitePlayer = {
+          type: 'ai',
+          engine: 'openrouter',
+          model: whiteAIModel,
+          modelName: whiteModel?.name || 'Unknown Model'
+        };
+      } else {
+        whitePlayer = { type: 'ai', engine: 'openrouter', difficulty: whiteAIDifficulty };
+      }
+
+      if (blackEngine === 'stockfish') {
+        blackPlayer = {
+          type: 'ai',
+          engine: 'stockfish',
+          stockfishLevel: blackStockfishLevel,
+          modelName: STOCKFISH_PRESETS.find(p => p.level === blackStockfishLevel)?.name || 'Stockfish'
+        };
+      } else if (useDirectModelSelection) {
+        const blackModel = AVAILABLE_MODELS.find(m => m.id === blackAIModel);
+        blackPlayer = {
+          type: 'ai',
+          engine: 'openrouter',
+          model: blackAIModel,
+          modelName: blackModel?.name || 'Unknown Model'
+        };
+      } else {
+        blackPlayer = { type: 'ai', engine: 'openrouter', difficulty: blackAIDifficulty };
+      }
+    }
+
+    const timeControlPreset = TIME_CONTROL_PRESETS[timeControlType];
+    const timeControl = {
+      type: timeControlType,
+      initialTimeMs: timeControlPreset.initialTimeMs,
+      incrementMs: timeControlPreset.incrementMs,
+    };
+
+    setShowFenImportModal(false);
+    onStartGameFromFen({ mode, whitePlayer, blackPlayer, timeControl }, apiKey, fen);
   };
 
   return (
@@ -731,12 +827,23 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         </CardContent>
 
         <CardFooter className="pt-2 flex flex-col gap-2">
-          <Button
-            onClick={handleStartGame}
-            className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-lg transition-all btn-glow shadow-lg shadow-primary/20"
-          >
-            Start Game
-          </Button>
+          <div className="flex gap-2 w-full">
+            <Button
+              onClick={handleStartGame}
+              className="flex-1 h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-lg transition-all btn-glow shadow-lg shadow-primary/20"
+            >
+              Start Game
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowFenImportModal(true)}
+              className="h-12 px-4 border-border bg-card hover:bg-muted text-foreground font-medium rounded-lg transition-all"
+              title="Start from custom position (FEN)"
+              data-testid="fen-import-button"
+            >
+              <FileInput className="w-5 h-5" />
+            </Button>
+          </div>
           <div className="grid grid-cols-2 gap-2 w-full">
             <Button
               variant="outline"
@@ -789,6 +896,13 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           </div>
         </CardFooter>
       </Card>
+
+      {/* FEN Import Modal */}
+      <FenImportModal
+        isOpen={showFenImportModal}
+        onClose={() => setShowFenImportModal(false)}
+        onStartGame={handleStartFromFen}
+      />
     </div>
   );
 };

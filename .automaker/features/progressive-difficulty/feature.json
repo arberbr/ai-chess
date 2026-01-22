@@ -1,0 +1,14 @@
+{
+  "id": "progressive-difficulty",
+  "category": "Training",
+  "title": "Adaptive Difficulty Progression",
+  "description": "AI automatically adjusts difficulty based on player performance over recent games. Gradually increases challenge as player improves, maintaining optimal learning zone.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [
+    "player-rating-system"
+  ],
+  "createdAt": "2026-01-22T21:11:12.855Z",
+  "updatedAt": "2026-01-22T21:11:12.855Z"
+}

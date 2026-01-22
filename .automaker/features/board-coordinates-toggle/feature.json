@@ -1,0 +1,12 @@
+{
+  "id": "board-coordinates-toggle",
+  "category": "UI",
+  "title": "Configurable Board Coordinates",
+  "description": "Toggle file/rank labels on board edges with position options (outside, inside, hidden). Helps beginners learn notation while giving experts clean visual experience.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "simple",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.874Z",
+  "updatedAt": "2026-01-22T21:11:12.874Z"
+}

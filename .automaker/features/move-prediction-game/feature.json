@@ -1,0 +1,12 @@
+{
+  "id": "move-prediction-game",
+  "category": "Training",
+  "title": "Guess the Move Training",
+  "description": "Show positions from master games and challenge users to predict the move played. Awards points based on move quality and tracks prediction accuracy over time.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.852Z",
+  "updatedAt": "2026-01-22T21:11:12.852Z"
+}

@@ -28,6 +28,8 @@ import { useChessGame } from '@/hooks/useChessGame';
 import { useHints } from '@/hooks/useHints';
 import { useChessClock } from '@/hooks/useChessClock';
 import { usePositionEvaluation } from '@/hooks/usePositionEvaluation';
+import { useSpectatorControls } from '@/hooks/useSpectatorControls';
+import { SpectatorControls } from '@/components/SpectatorControls';
 import { GameSettings, PieceColor, PieceType, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, Square, IllegalMoveInfo, BoardTheme, PieceSetConfig, SavedGame } from '@/types/chess';
 import { useSound } from '@/hooks/useSound';
 import { MoveResult } from '@/hooks/useChessGame';
@@ -52,6 +54,7 @@ interface GameProps {
   boardTheme?: BoardTheme;
   pieceSet?: PieceSetConfig;
   savedGame?: SavedGame;
+  initialFen?: string;
 }
 
 // Initial piece counts for a standard chess game
@@ -73,6 +76,7 @@ export const Game: React.FC<GameProps> = ({
   boardTheme = defaultBoardTheme,
   pieceSet = defaultPieceSet,
   savedGame,
+  initialFen,
 }) => {
   const [gameResult, setGameResult] = useState<string | null>(savedGame?.result || null);
   const [isAnalysisMode, setIsAnalysisMode] = useState(false);
@@ -181,6 +185,24 @@ export const Game: React.FC<GameProps> = ({
     );
   }, [stopClock, playSound, settings]);
 
+  // Spectator controls for AI vs AI mode - must be before useChessGame
+  const isAIvsAI = settings.mode === 'ai-vs-ai';
+  const {
+    spectatorState,
+    togglePause,
+    setSpeed,
+    toggleStepMode,
+    requestStep,
+    consumeStep,
+  } = useSpectatorControls({
+    enabled: isAIvsAI,
+  });
+
+  // Callback when a step is consumed in step mode
+  const handleSpectatorStepConsumed = useCallback(() => {
+    consumeStep();
+  }, [consumeStep]);
+
   const {
     gameState,
     selectedSquare,
@@ -212,10 +234,16 @@ export const Game: React.FC<GameProps> = ({
       fen: savedGame.fen,
       moveHistory: savedGame.moveHistory,
       positionHistory: savedGame.positionHistory,
+    } : initialFen ? {
+      fen: initialFen,
+      moveHistory: [],
+      positionHistory: [],
     } : undefined,
+    spectatorState: isAIvsAI ? spectatorState : undefined,
     onGameEnd: handleGameEnd,
     onMoveComplete: handleMoveComplete,
     onIllegalMove: handleIllegalMove,
+    onSpectatorStepConsumed: isAIvsAI ? handleSpectatorStepConsumed : undefined,
   });
 
   // Keep the lastOpeningNameRef updated for timeout saves
@@ -291,6 +319,45 @@ export const Game: React.FC<GameProps> = ({
 
     prevMoveCountRef.current = currentMoveCount;
   }, [gameState.moveHistory.length, gameState.turn, gameState.isGameOver, gameResult, isTimeControlEnabled, startClock, switchPlayer, stopClock]);
+
+  // Keyboard shortcuts for spectator controls (AI vs AI mode only)
+  React.useEffect(() => {
+    if (!isAIvsAI || gameResult) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is typing in an input
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      switch (e.key.toLowerCase()) {
+        case ' ': // Space - toggle pause
+          e.preventDefault();
+          togglePause();
+          break;
+        case 's': // S - toggle step mode
+          toggleStepMode();
+          break;
+        case 'n': // N - next move (in step mode)
+          if (spectatorState.isStepMode) {
+            requestStep();
+          }
+          break;
+        case '1': // 1 - slow speed
+          setSpeed('slow');
+          break;
+        case '2': // 2 - normal speed
+          setSpeed('normal');
+          break;
+        case '3': // 3 - fast speed
+          setSpeed('fast');
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAIvsAI, gameResult, togglePause, toggleStepMode, requestStep, setSpeed, spectatorState.isStepMode]);
 
   // Calculate captured pieces from current board position
   const capturedPieces = useMemo(() => {
@@ -914,6 +981,18 @@ export const Game: React.FC<GameProps> = ({
                 pieceSet={pieceSet}
               />
             </div>
+
+            {/* Spectator Controls - Only show for AI vs AI mode when game is ongoing */}
+            {isAIvsAI && !gameResult && (
+              <SpectatorControls
+                spectatorState={spectatorState}
+                onTogglePause={togglePause}
+                onSetSpeed={setSpeed}
+                onToggleStepMode={toggleStepMode}
+                onRequestStep={requestStep}
+                disabled={gameState.isGameOver}
+              />
+            )}
 
             {/* Mobile: Compact captured pieces row */}
             <div className="lg:hidden">
