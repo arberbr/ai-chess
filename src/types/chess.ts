@@ -26,6 +26,25 @@ export type StockfishLevel = 'stockfish-beginner' | 'stockfish-intermediate' | '
 // AI engine type
 export type AIEngineType = 'openrouter' | 'stockfish';
 
+// AI personality modes - affect playing style beyond pure evaluation
+export type PersonalityMode = 'balanced' | 'aggressive' | 'defensive' | 'positional' | 'tactical';
+
+// Personality mode descriptions for UI
+export interface PersonalityModeConfig {
+  id: PersonalityMode;
+  name: string;
+  description: string;
+  icon: string; // Emoji icon for visual identification
+}
+
+export const PERSONALITY_MODES: PersonalityModeConfig[] = [
+  { id: 'balanced', name: 'Balanced', description: 'Well-rounded play adapting to the position', icon: '⚖️' },
+  { id: 'aggressive', name: 'Aggressive', description: 'Favors attacking moves and piece activity', icon: '⚔️' },
+  { id: 'defensive', name: 'Defensive', description: 'Prioritizes safety and solid positions', icon: '🛡️' },
+  { id: 'positional', name: 'Positional', description: 'Focus on long-term advantages and pawn structure', icon: '♟️' },
+  { id: 'tactical', name: 'Tactical', description: 'Seeks complications and tactical opportunities', icon: '💥' },
+];
+
 // Available AI models for selection
 export interface AIModel {
   id: string;
@@ -71,10 +90,12 @@ export interface GameSettings {
 export interface PlayerConfig {
   type: 'human' | 'ai';
   difficulty?: DifficultyLevel;
+  strengthLevel?: number; // Fine-grained strength slider (1-100)
   model?: string; // Model ID for AI players in AI vs AI mode
   modelName?: string; // Display name for the model
   engine?: AIEngineType; // Which AI engine to use
   stockfishLevel?: StockfishLevel; // Stockfish difficulty level
+  personality?: PersonalityMode; // AI playing style personality
 }
 
 // Model statistics tracking
@@ -335,14 +356,38 @@ export interface PieceSetConfig {
   textStroke?: string;
 }
 
+// Board coordinate display options
+export type CoordinateDisplay = 'outside' | 'inside' | 'hidden';
+
+// Board annotation types for arrows and highlights
+export type AnnotationColor = 'green' | 'red' | 'blue' | 'yellow';
+
+export interface BoardArrow {
+  from: Square;
+  to: Square;
+  color: AnnotationColor;
+}
+
+export interface BoardHighlight {
+  square: Square;
+  color: AnnotationColor;
+}
+
+export interface BoardAnnotations {
+  arrows: BoardArrow[];
+  highlights: BoardHighlight[];
+}
+
 export interface ThemeSettings {
   boardTheme: BoardThemeId;
   pieceSet: PieceSetId;
+  coordinateDisplay: CoordinateDisplay;
 }
 
 export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   boardTheme: 'classic',
   pieceSet: 'classical',
+  coordinateDisplay: 'outside',
 };
 
 // Saved game types for game persistence

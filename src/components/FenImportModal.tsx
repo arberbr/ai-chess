@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -21,6 +21,8 @@ import {
   SavedPosition,
   formatTimestamp,
 } from '@/utils/savedPositions';
+import { BoardEditor } from '@/components/BoardEditor';
+import { useBoardTheme } from '@/hooks/useBoardTheme';
 import {
   AlertCircle,
   CheckCircle2,
@@ -34,9 +36,10 @@ import {
   Copy,
   ClipboardPaste,
   X,
+  Edit3,
 } from 'lucide-react';
 
-type TabType = 'input' | 'presets' | 'saved';
+type TabType = 'input' | 'presets' | 'saved' | 'editor';
 
 interface FenImportModalProps {
   isOpen: boolean;
@@ -148,8 +151,18 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
     }
   };
 
+  // Board editor FEN state
+  const [editorFen, setEditorFen] = useState('');
+  const handleEditorFenGenerated = useCallback((fen: string) => {
+    setEditorFen(fen);
+  }, []);
+
+  // Get board theme for the editor
+  const { boardTheme, pieceSet } = useBoardTheme();
+
   const tabs: { id: TabType; label: string; icon: React.ReactNode }[] = [
     { id: 'input', label: 'Enter FEN', icon: <ClipboardPaste className="w-4 h-4" /> },
+    { id: 'editor', label: 'Board Editor', icon: <Edit3 className="w-4 h-4" /> },
     { id: 'presets', label: 'Presets', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'saved', label: 'Saved', icon: <Bookmark className="w-4 h-4" /> },
   ];
@@ -439,20 +452,47 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
               </ScrollArea>
             </div>
           )}
+
+          {activeTab === 'editor' && (
+            <div className="p-1">
+              <ScrollArea className="h-[400px]">
+                <BoardEditor
+                  onFenGenerated={handleEditorFenGenerated}
+                  boardTheme={boardTheme}
+                  pieceSet={pieceSet}
+                />
+              </ScrollArea>
+            </div>
+          )}
         </div>
 
         <AlertDialogFooter className="border-t border-border pt-4">
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            onClick={handleStartGame}
-            disabled={!validation.isValid}
-            data-testid="start-game-button"
-          >
-            <Play className="w-4 h-4 mr-1" />
-            Start Game
-          </Button>
+          {activeTab === 'editor' ? (
+            <Button
+              onClick={() => {
+                if (editorFen) {
+                  onStartGame(editorFen);
+                }
+              }}
+              disabled={!editorFen}
+              data-testid="start-game-button"
+            >
+              <Play className="w-4 h-4 mr-1" />
+              Start Game
+            </Button>
+          ) : (
+            <Button
+              onClick={handleStartGame}
+              disabled={!validation.isValid}
+              data-testid="start-game-button"
+            >
+              <Play className="w-4 h-4 mr-1" />
+              Start Game
+            </Button>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

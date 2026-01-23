@@ -14,6 +14,7 @@ import {
   StockfishLevel,
   SpectatorState,
   SPECTATOR_SPEED_DELAYS,
+  PersonalityMode,
 } from '../types/chess';
 import {
   createChessInstance,
@@ -24,7 +25,7 @@ import {
   getPositionKey,
   getIllegalMoveReason,
 } from '../utils/chess';
-import { getAIMove, getAIMoveWithModel } from '../utils/openrouter';
+import { getAIMove, getAIMoveWithModel, getAIMoveWithStrength } from '../utils/openrouter';
 import { getStockfishMove, StockfishEvaluation } from '../utils/stockfish';
 import {
   getOpeningBookMove,
@@ -266,7 +267,9 @@ export function useChessGame({
       color: 'white' | 'black',
       model?: string,
       engine?: 'openrouter' | 'stockfish',
-      stockfishLevel?: StockfishLevel
+      stockfishLevel?: StockfishLevel,
+      personality?: PersonalityMode,
+      strengthLevel?: number
     ) => {
       if (isProcessingAIMove.current) return;
 
@@ -327,9 +330,14 @@ export function useChessGame({
             setStockfishEvaluation(result.evaluation);
           } else {
             // Use OpenRouter (LLM)
-            const response = model
-              ? await getAIMoveWithModel(apiKey, fen, moves, model)
-              : await getAIMove(apiKey, fen, moves, difficulty!);
+            let response;
+            if (model) {
+              response = await getAIMoveWithModel(apiKey, fen, moves, model, personality);
+            } else if (strengthLevel !== undefined) {
+              response = await getAIMoveWithStrength(apiKey, fen, moves, strengthLevel, personality);
+            } else {
+              response = await getAIMove(apiKey, fen, moves, difficulty!, personality);
+            }
             uciMove = response.move;
           }
         }
@@ -416,7 +424,9 @@ export function useChessGame({
             currentColor,
             currentPlayer.model,
             currentPlayer.engine,
-            currentPlayer.stockfishLevel
+            currentPlayer.stockfishLevel,
+            currentPlayer.personality,
+            currentPlayer.strengthLevel
           );
         }
       }, baseDelay);

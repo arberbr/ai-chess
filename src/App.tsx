@@ -8,6 +8,7 @@ import { PuzzleMode } from '@/components/PuzzleMode';
 import { GameHistory } from '@/components/GameHistory';
 import { GameReplay } from '@/components/GameReplay';
 import { PlayerStatistics } from '@/components/PlayerStatistics';
+import { AchievementBadges } from '@/components/AchievementBadges';
 import { GameSettings, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, SavedGame, CompletedGame } from '@/types/chess';
 import { useBoardTheme } from '@/hooks/useBoardTheme';
 
@@ -20,7 +21,8 @@ type AppState =
   | { view: 'puzzles' }
   | { view: 'game-history' }
   | { view: 'game-replay'; game: CompletedGame }
-  | { view: 'statistics' };
+  | { view: 'statistics' }
+  | { view: 'achievements' };
 
 const DEFAULT_ANIMATION_SETTINGS: AnimationSettings = {
   enabled: true,
@@ -45,6 +47,7 @@ function App() {
     pieceSet,
     setBoardTheme,
     setPieceSet,
+    setCoordinateDisplay,
     resetToDefaults: resetThemeToDefaults,
   } = useBoardTheme();
 
@@ -80,8 +83,35 @@ function App() {
     setAppState({ view: 'statistics' });
   };
 
+  const handleGoToAchievements = () => {
+    setAppState({ view: 'achievements' });
+  };
+
   const handleReplayGame = (game: CompletedGame) => {
     setAppState({ view: 'game-replay', game });
+  };
+
+  const handleImportPgn = (moves: string[]) => {
+    // Create a pseudo-CompletedGame for replay
+    const importedGame: CompletedGame = {
+      id: `imported-${Date.now()}`,
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      moveHistory: moves,
+      settings: {
+        mode: 'human-vs-ai',
+        whitePlayer: { type: 'human' },
+        blackPlayer: { type: 'human' },
+        timeControl: { type: 'none', initialTimeMs: 0, incrementMs: 0 },
+      },
+      result: 'Imported game',
+      winner: 'draw' as const,
+      resultType: 'unknown',
+      timestamp: Date.now(),
+      durationMs: 0,
+      openingName: undefined,
+      moveCount: moves.length,
+    };
+    setAppState({ view: 'game-replay', game: importedGame });
   };
 
   const handleLoadSavedGame = (savedGame: SavedGame) => {
@@ -124,6 +154,7 @@ function App() {
         onBackToSetup={handleBackToSetup}
         boardTheme={boardTheme}
         pieceSet={pieceSet}
+        coordinateDisplay={themeSettings.coordinateDisplay}
         savedGame={appState.savedGame}
         initialFen={appState.initialFen}
       />
@@ -199,15 +230,25 @@ function App() {
     );
   }
 
+  if (appState.view === 'achievements') {
+    return (
+      <AchievementBadges
+        onBack={handleBackToSetup}
+      />
+    );
+  }
+
   return (
     <GameSetup
       onStartGame={handleStartGame}
       onStartGameFromFen={handleStartGameFromFen}
+      onImportPgn={handleImportPgn}
       onGoToLessons={handleGoToLessons}
       onGoToSavedGames={handleGoToSavedGames}
       onGoToPuzzles={handleGoToPuzzles}
       onGoToGameHistory={handleGoToGameHistory}
       onGoToStatistics={handleGoToStatistics}
+      onGoToAchievements={handleGoToAchievements}
       animationSettings={animationSettings}
       onAnimationSettingsChange={handleAnimationSettingsChange}
       soundSettings={soundSettings}
@@ -215,6 +256,7 @@ function App() {
       themeSettings={themeSettings}
       onBoardThemeChange={setBoardTheme}
       onPieceSetChange={setPieceSet}
+      onCoordinateDisplayChange={setCoordinateDisplay}
       onThemeReset={resetThemeToDefaults}
     />
   );

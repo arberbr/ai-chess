@@ -4,19 +4,23 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GameMode, DifficultyLevel, GameSettings, PlayerConfig, AnimationSettings, AnimationSpeed, TimeControlType, TIME_CONTROL_PRESETS, SoundSettings, AVAILABLE_MODELS, AIEngineType, STOCKFISH_PRESETS, StockfishLevel, ThemeSettings, BoardThemeId, PieceSetId } from '@/types/chess';
-import { Bot, User, Eye, EyeOff, ExternalLink, Clock, Volume2, VolumeX, Cpu, GraduationCap, Palette, ChevronDown, ChevronUp, FolderOpen, Target, Trophy, BarChart3, FileInput } from 'lucide-react';
+import { GameMode, DifficultyLevel, GameSettings, PlayerConfig, AnimationSettings, AnimationSpeed, TimeControlType, TIME_CONTROL_PRESETS, SoundSettings, AVAILABLE_MODELS, AIEngineType, STOCKFISH_PRESETS, StockfishLevel, ThemeSettings, BoardThemeId, PieceSetId, PersonalityMode, PERSONALITY_MODES, CoordinateDisplay } from '@/types/chess';
+import { Bot, User, Eye, EyeOff, ExternalLink, Clock, Volume2, VolumeX, Cpu, GraduationCap, Palette, ChevronDown, ChevronUp, FolderOpen, Target, Trophy, BarChart3, FileInput, FileText, Award, Sliders } from 'lucide-react';
 import { ThemeCustomizerCompact } from '@/components/ThemeCustomizer';
 import { FenImportModal } from '@/components/FenImportModal';
+import { PgnImportModal } from '@/components/PgnImportModal';
+import { getStrengthLabel } from '@/utils/openrouter';
 
 interface GameSetupProps {
   onStartGame: (settings: GameSettings, apiKey: string) => void;
   onStartGameFromFen: (settings: GameSettings, apiKey: string, fen: string) => void;
+  onImportPgn: (moves: string[]) => void;
   onGoToLessons: () => void;
   onGoToSavedGames: () => void;
   onGoToPuzzles: () => void;
   onGoToGameHistory: () => void;
   onGoToStatistics: () => void;
+  onGoToAchievements: () => void;
   animationSettings: AnimationSettings;
   onAnimationSettingsChange: (settings: AnimationSettings) => void;
   soundSettings: SoundSettings;
@@ -24,6 +28,7 @@ interface GameSetupProps {
   themeSettings: ThemeSettings;
   onBoardThemeChange: (themeId: BoardThemeId) => void;
   onPieceSetChange: (pieceSetId: PieceSetId) => void;
+  onCoordinateDisplayChange: (display: CoordinateDisplay) => void;
   onThemeReset: () => void;
 }
 
@@ -56,11 +61,13 @@ const TIME_CONTROL_OPTIONS: { value: TimeControlType; label: string; description
 export const GameSetup: React.FC<GameSetupProps> = ({
   onStartGame,
   onStartGameFromFen,
+  onImportPgn,
   onGoToLessons,
   onGoToSavedGames,
   onGoToPuzzles,
   onGoToGameHistory,
   onGoToStatistics,
+  onGoToAchievements,
   animationSettings,
   onAnimationSettingsChange,
   soundSettings,
@@ -68,10 +75,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   themeSettings,
   onBoardThemeChange,
   onPieceSetChange,
+  onCoordinateDisplayChange,
   onThemeReset,
 }) => {
   const [showThemeCustomizer, setShowThemeCustomizer] = useState(false);
   const [showFenImportModal, setShowFenImportModal] = useState(false);
+  const [showPgnImportModal, setShowPgnImportModal] = useState(false);
   const [mode, setMode] = useState<GameMode>('human-vs-ai');
   const [humanColor, setHumanColor] = useState<'white' | 'black'>('white');
   const [aiDifficulty, setAiDifficulty] = useState<DifficultyLevel>('intermediate');
@@ -90,6 +99,13 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   const [blackEngine, setBlackEngine] = useState<AIEngineType>('openrouter');
   const [whiteStockfishLevel, setWhiteStockfishLevel] = useState<StockfishLevel>('stockfish-intermediate');
   const [blackStockfishLevel, setBlackStockfishLevel] = useState<StockfishLevel>('stockfish-intermediate');
+  // AI Personality settings
+  const [aiPersonality, setAiPersonality] = useState<PersonalityMode>('balanced');
+  const [whitePersonality, setWhitePersonality] = useState<PersonalityMode>('aggressive');
+  const [blackPersonality, setBlackPersonality] = useState<PersonalityMode>('defensive');
+  // Strength slider settings
+  const [useStrengthSlider, setUseStrengthSlider] = useState(false);
+  const [aiStrength, setAiStrength] = useState(50);
 
   const handleStartGame = () => {
     // Only require API key if using OpenRouter
@@ -116,13 +132,22 @@ export const GameSetup: React.FC<GameSetupProps> = ({
             type: 'ai',
             engine: 'stockfish',
             stockfishLevel: stockfishLevel,
-            modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish'
+            modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish',
+            personality: aiPersonality
           }
-        : {
-            type: 'ai',
-            engine: 'openrouter',
-            difficulty: aiDifficulty
-          };
+        : useStrengthSlider
+          ? {
+              type: 'ai',
+              engine: 'openrouter',
+              strengthLevel: aiStrength,
+              personality: aiPersonality
+            }
+          : {
+              type: 'ai',
+              engine: 'openrouter',
+              difficulty: aiDifficulty,
+              personality: aiPersonality
+            };
 
       if (humanColor === 'white') {
         whitePlayer = { type: 'human' };
@@ -138,7 +163,8 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'stockfish',
           stockfishLevel: whiteStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === whiteStockfishLevel)?.name || 'Stockfish'
+          modelName: STOCKFISH_PRESETS.find(p => p.level === whiteStockfishLevel)?.name || 'Stockfish',
+          personality: whitePersonality
         };
       } else if (useDirectModelSelection) {
         const whiteModel = AVAILABLE_MODELS.find(m => m.id === whiteAIModel);
@@ -146,10 +172,11 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'openrouter',
           model: whiteAIModel,
-          modelName: whiteModel?.name || 'Unknown Model'
+          modelName: whiteModel?.name || 'Unknown Model',
+          personality: whitePersonality
         };
       } else {
-        whitePlayer = { type: 'ai', engine: 'openrouter', difficulty: whiteAIDifficulty };
+        whitePlayer = { type: 'ai', engine: 'openrouter', difficulty: whiteAIDifficulty, personality: whitePersonality };
       }
 
       if (blackEngine === 'stockfish') {
@@ -157,7 +184,8 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'stockfish',
           stockfishLevel: blackStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === blackStockfishLevel)?.name || 'Stockfish'
+          modelName: STOCKFISH_PRESETS.find(p => p.level === blackStockfishLevel)?.name || 'Stockfish',
+          personality: blackPersonality
         };
       } else if (useDirectModelSelection) {
         const blackModel = AVAILABLE_MODELS.find(m => m.id === blackAIModel);
@@ -165,10 +193,11 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'openrouter',
           model: blackAIModel,
-          modelName: blackModel?.name || 'Unknown Model'
+          modelName: blackModel?.name || 'Unknown Model',
+          personality: blackPersonality
         };
       } else {
-        blackPlayer = { type: 'ai', engine: 'openrouter', difficulty: blackAIDifficulty };
+        blackPlayer = { type: 'ai', engine: 'openrouter', difficulty: blackAIDifficulty, personality: blackPersonality };
       }
     }
 
@@ -207,12 +236,14 @@ export const GameSetup: React.FC<GameSetupProps> = ({
             type: 'ai',
             engine: 'stockfish',
             stockfishLevel: stockfishLevel,
-            modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish'
+            modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish',
+            personality: aiPersonality
           }
         : {
             type: 'ai',
             engine: 'openrouter',
-            difficulty: aiDifficulty
+            difficulty: aiDifficulty,
+            personality: aiPersonality
           };
 
       if (humanColor === 'white') {
@@ -229,7 +260,8 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'stockfish',
           stockfishLevel: whiteStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === whiteStockfishLevel)?.name || 'Stockfish'
+          modelName: STOCKFISH_PRESETS.find(p => p.level === whiteStockfishLevel)?.name || 'Stockfish',
+          personality: whitePersonality
         };
       } else if (useDirectModelSelection) {
         const whiteModel = AVAILABLE_MODELS.find(m => m.id === whiteAIModel);
@@ -237,10 +269,11 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'openrouter',
           model: whiteAIModel,
-          modelName: whiteModel?.name || 'Unknown Model'
+          modelName: whiteModel?.name || 'Unknown Model',
+          personality: whitePersonality
         };
       } else {
-        whitePlayer = { type: 'ai', engine: 'openrouter', difficulty: whiteAIDifficulty };
+        whitePlayer = { type: 'ai', engine: 'openrouter', difficulty: whiteAIDifficulty, personality: whitePersonality };
       }
 
       if (blackEngine === 'stockfish') {
@@ -248,7 +281,8 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'stockfish',
           stockfishLevel: blackStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === blackStockfishLevel)?.name || 'Stockfish'
+          modelName: STOCKFISH_PRESETS.find(p => p.level === blackStockfishLevel)?.name || 'Stockfish',
+          personality: blackPersonality
         };
       } else if (useDirectModelSelection) {
         const blackModel = AVAILABLE_MODELS.find(m => m.id === blackAIModel);
@@ -256,10 +290,11 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           type: 'ai',
           engine: 'openrouter',
           model: blackAIModel,
-          modelName: blackModel?.name || 'Unknown Model'
+          modelName: blackModel?.name || 'Unknown Model',
+          personality: blackPersonality
         };
       } else {
-        blackPlayer = { type: 'ai', engine: 'openrouter', difficulty: blackAIDifficulty };
+        blackPlayer = { type: 'ai', engine: 'openrouter', difficulty: blackAIDifficulty, personality: blackPersonality };
       }
     }
 
@@ -444,20 +479,57 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               {/* AI Difficulty - Show based on engine type */}
               {aiEngine === 'openrouter' ? (
                 <div className="space-y-2">
-                  <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    AI Difficulty
-                  </label>
-                  <Select
-                    value={aiDifficulty}
-                    onChange={(e) => setAiDifficulty(e.target.value as DifficultyLevel)}
-                    className="bg-input border-border text-foreground h-10 rounded-lg"
-                  >
-                    {DIFFICULTY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label} - {opt.description}
-                      </option>
-                    ))}
-                  </Select>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      AI Difficulty
+                    </label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setUseStrengthSlider(!useStrengthSlider)}
+                      className="h-6 px-2 text-xs"
+                      title={useStrengthSlider ? "Use preset levels" : "Use fine-grained slider"}
+                    >
+                      <Sliders className="w-3 h-3 mr-1" />
+                      {useStrengthSlider ? "Presets" : "Slider"}
+                    </Button>
+                  </div>
+                  {useStrengthSlider ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">{getStrengthLabel(aiStrength)}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {aiStrength}/100
+                        </Badge>
+                      </div>
+                      <input
+                        type="range"
+                        min="1"
+                        max="100"
+                        value={aiStrength}
+                        onChange={(e) => setAiStrength(Number(e.target.value))}
+                        className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                        data-testid="strength-slider"
+                      />
+                      <div className="flex justify-between text-[10px] text-muted-foreground">
+                        <span>Weak</span>
+                        <span>Medium</span>
+                        <span>Expert</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <Select
+                      value={aiDifficulty}
+                      onChange={(e) => setAiDifficulty(e.target.value as DifficultyLevel)}
+                      className="bg-input border-border text-foreground h-10 rounded-lg"
+                    >
+                      {DIFFICULTY_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label} - {opt.description}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -481,6 +553,36 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                   </p>
                 </div>
               )}
+
+              {/* AI Personality */}
+              <div className="space-y-2">
+                <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  AI Playing Style
+                </label>
+                <div className="grid grid-cols-5 gap-1">
+                  {PERSONALITY_MODES.map((mode) => (
+                    <Button
+                      key={mode.id}
+                      variant={aiPersonality === mode.id ? 'default' : 'outline'}
+                      onClick={() => setAiPersonality(mode.id)}
+                      size="sm"
+                      className={`h-auto py-2 flex flex-col gap-0.5 rounded-lg transition-all ${
+                        aiPersonality === mode.id
+                          ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                          : 'border-border bg-card hover:bg-muted text-foreground'
+                      }`}
+                      title={mode.description}
+                      data-testid={`personality-${mode.id}`}
+                    >
+                      <span className="text-base">{mode.icon}</span>
+                      <span className="text-[10px] font-medium">{mode.name}</span>
+                    </Button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {PERSONALITY_MODES.find(m => m.id === aiPersonality)?.description}
+                </p>
+              </div>
             </div>
           )}
 
@@ -550,6 +652,26 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                     ))}
                   </Select>
                 )}
+                {/* White AI Personality */}
+                <div className="flex items-center gap-1 flex-wrap">
+                  {PERSONALITY_MODES.map((mode) => (
+                    <Button
+                      key={mode.id}
+                      variant={whitePersonality === mode.id ? 'default' : 'outline'}
+                      onClick={() => setWhitePersonality(mode.id)}
+                      size="sm"
+                      className={`h-7 px-2 flex items-center gap-1 rounded transition-all text-xs ${
+                        whitePersonality === mode.id
+                          ? 'bg-primary text-primary-foreground'
+                          : 'border-border bg-card hover:bg-muted text-foreground'
+                      }`}
+                      title={mode.description}
+                      data-testid={`white-personality-${mode.id}`}
+                    >
+                      <span>{mode.icon}</span>
+                    </Button>
+                  ))}
+                </div>
               </div>
 
               {/* Black AI Configuration */}
@@ -615,6 +737,26 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                     ))}
                   </Select>
                 )}
+                {/* Black AI Personality */}
+                <div className="flex items-center gap-1 flex-wrap">
+                  {PERSONALITY_MODES.map((mode) => (
+                    <Button
+                      key={mode.id}
+                      variant={blackPersonality === mode.id ? 'default' : 'outline'}
+                      onClick={() => setBlackPersonality(mode.id)}
+                      size="sm"
+                      className={`h-7 px-2 flex items-center gap-1 rounded transition-all text-xs ${
+                        blackPersonality === mode.id
+                          ? 'bg-primary text-primary-foreground'
+                          : 'border-border bg-card hover:bg-muted text-foreground'
+                      }`}
+                      title={mode.description}
+                      data-testid={`black-personality-${mode.id}`}
+                    >
+                      <span>{mode.icon}</span>
+                    </Button>
+                  ))}
+                </div>
               </div>
 
               {/* LLM Selection Mode Toggle - only show if at least one uses OpenRouter */}
@@ -817,8 +959,10 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                 <ThemeCustomizerCompact
                   currentBoardTheme={themeSettings.boardTheme}
                   currentPieceSet={themeSettings.pieceSet}
+                  currentCoordinateDisplay={themeSettings.coordinateDisplay}
                   onBoardThemeChange={onBoardThemeChange}
                   onPieceSetChange={onPieceSetChange}
+                  onCoordinateDisplayChange={onCoordinateDisplayChange}
                   onReset={onThemeReset}
                 />
               </div>
@@ -843,6 +987,15 @@ export const GameSetup: React.FC<GameSetupProps> = ({
             >
               <FileInput className="w-5 h-5" />
             </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowPgnImportModal(true)}
+              className="h-12 px-4 border-amber-500/50 bg-card hover:bg-amber-500/10 text-amber-500 font-medium rounded-lg transition-all"
+              title="Import game from PGN"
+              data-testid="pgn-import-button"
+            >
+              <FileText className="w-5 h-5" />
+            </Button>
           </div>
           <div className="grid grid-cols-2 gap-2 w-full">
             <Button
@@ -865,15 +1018,24 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               History
             </Button>
           </div>
-          <div className="grid grid-cols-3 gap-2 w-full">
+          <div className="grid grid-cols-4 gap-2 w-full">
             <Button
               variant="outline"
               onClick={onGoToStatistics}
               className="h-10 border-border bg-card hover:bg-muted text-foreground font-medium rounded-lg transition-all text-xs sm:text-sm"
               data-testid="statistics-button"
             >
-              <BarChart3 className="w-4 h-4 mr-1 sm:mr-2" />
-              Stats
+              <BarChart3 className="w-4 h-4 mr-0.5 sm:mr-1" />
+              <span className="hidden sm:inline">Stats</span>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onGoToAchievements}
+              className="h-10 border-yellow-500/50 bg-card hover:bg-yellow-500/10 text-yellow-500 font-medium rounded-lg transition-all text-xs sm:text-sm"
+              data-testid="achievements-button"
+            >
+              <Award className="w-4 h-4 mr-0.5 sm:mr-1" />
+              <span className="hidden sm:inline">Badges</span>
             </Button>
             <Button
               variant="outline"
@@ -881,8 +1043,8 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               className="h-10 border-border bg-card hover:bg-muted text-foreground font-medium rounded-lg transition-all text-xs sm:text-sm"
               data-testid="puzzles-button"
             >
-              <Target className="w-4 h-4 mr-1 sm:mr-2" />
-              Puzzles
+              <Target className="w-4 h-4 mr-0.5 sm:mr-1" />
+              <span className="hidden sm:inline">Puzzles</span>
             </Button>
             <Button
               variant="outline"
@@ -890,8 +1052,8 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               className="h-10 border-border bg-card hover:bg-muted text-foreground font-medium rounded-lg transition-all text-xs sm:text-sm"
               data-testid="lessons-button"
             >
-              <GraduationCap className="w-4 h-4 mr-1 sm:mr-2" />
-              Lessons
+              <GraduationCap className="w-4 h-4 mr-0.5 sm:mr-1" />
+              <span className="hidden sm:inline">Learn</span>
             </Button>
           </div>
         </CardFooter>
@@ -902,6 +1064,16 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         isOpen={showFenImportModal}
         onClose={() => setShowFenImportModal(false)}
         onStartGame={handleStartFromFen}
+      />
+
+      {/* PGN Import Modal */}
+      <PgnImportModal
+        isOpen={showPgnImportModal}
+        onClose={() => setShowPgnImportModal(false)}
+        onImportGame={(moves) => {
+          setShowPgnImportModal(false);
+          onImportPgn(moves);
+        }}
       />
     </div>
   );
