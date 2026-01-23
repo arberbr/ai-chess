@@ -9,11 +9,16 @@ npm run dev      # Start Vite dev server at localhost:5173
 npm run build    # TypeScript compile + Vite build
 npm run preview  # Preview production build
 
+# TypeScript check only (no emit)
+npx tsc --noEmit
+
 # Playwright E2E tests
 npx playwright test                    # Run all tests
 npx playwright test tests/board-editor-verification.spec.ts  # Single test file
 npx playwright test --headed           # Run with browser visible
 ```
+
+TypeScript strict mode is enabled with `noUnusedLocals` and `noUnusedParameters`.
 
 ## Architecture Overview
 
@@ -50,6 +55,22 @@ Personality modes (aggressive, defensive, positional, tactical, balanced) modify
 - Prompt instructions in `src/utils/personality.ts`
 - Temperature modifiers applied to LLM calls
 - Personalities are passed through useChessGame to OpenRouter, not stored in game state
+
+### Spectator Controls (AI vs AI)
+`src/hooks/useSpectatorControls.ts` manages pause/resume, speed, and step-by-step mode for AI vs AI games. The `spectatorState.isPaused` flag must be respected by both the game loop (in useChessGame) and the chess clock (in Game.tsx).
+
+### Chess Clock System
+`src/hooks/useChessClock.ts` handles time controls. Clock must be stopped when game is paused and resumed when unpaused. The clock state is preserved in saved games.
+
+### Data Files
+Static game content defined in `src/data/`:
+- `achievements.ts` - 40+ achievements with unlock conditions
+- `puzzles.ts` - Puzzle definitions with multi-step solutions
+- `lessons.ts` - Interactive lesson content
+- `themes.ts` - Board color themes and piece set configurations
+
+### Sound System
+`src/hooks/useSound.ts` uses Web Audio API to synthesize sounds (no external audio files). Each sound type has distinct frequency patterns.
 
 ### Testing
 Playwright tests in `tests/` directory. Tests use `data-testid` attributes for stable selectors. Dev server auto-starts via `webServer` config in playwright.config.ts.
