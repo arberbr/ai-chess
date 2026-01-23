@@ -45,6 +45,76 @@ import {
 } from 'lucide-react';
 import { downloadPGN, downloadMultiplePGN } from '@/utils/pgnExport';
 
+// Helper functions moved outside component to avoid recreation on every render
+const getResultIcon = (game: CompletedGame) => {
+  if (game.winner === 'draw') {
+    return <span className="text-yellow-500">½</span>;
+  }
+  // In human-vs-ai, determine if human won
+  if (game.settings.mode === 'human-vs-ai') {
+    const humanColor = game.settings.whitePlayer.type === 'human' ? 'white' : 'black';
+    if (game.winner === humanColor) {
+      return <Crown className="w-4 h-4 text-yellow-500" />;
+    } else {
+      return <X className="w-4 h-4 text-red-500" />;
+    }
+  }
+  // For AI vs AI, just show winner
+  return game.winner === 'white' ? (
+    <span className="text-lg">♔</span>
+  ) : (
+    <span className="text-lg">♚</span>
+  );
+};
+
+const getResultBadge = (game: CompletedGame) => {
+  if (game.winner === 'draw') {
+    return (
+      <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-[10px]">
+        Draw
+      </Badge>
+    );
+  }
+
+  if (game.settings.mode === 'human-vs-ai') {
+    const humanColor = game.settings.whitePlayer.type === 'human' ? 'white' : 'black';
+    const humanWon = game.winner === humanColor;
+    return (
+      <Badge
+        variant={humanWon ? 'default' : 'secondary'}
+        className={`text-[10px] ${
+          humanWon
+            ? 'bg-green-500/20 text-green-400 border-green-500/30'
+            : 'bg-red-500/20 text-red-400 border-red-500/30'
+        }`}
+      >
+        {humanWon ? 'Victory' : 'Defeat'}
+      </Badge>
+    );
+  }
+
+  return (
+    <Badge variant="secondary" className="bg-primary/20 text-primary border-primary/30 text-[10px]">
+      {game.winner === 'white' ? 'White Won' : 'Black Won'}
+    </Badge>
+  );
+};
+
+const getResultTypeLabel = (game: CompletedGame) => {
+  switch (game.resultType) {
+    case 'checkmate':
+      return 'Checkmate';
+    case 'resignation':
+      return 'Resignation';
+    case 'timeout':
+      return 'Time';
+    case 'draw':
+      return 'Draw';
+    default:
+      return '';
+  }
+};
+
 interface GameHistoryProps {
   onBack: () => void;
   onReplayGame: (game: CompletedGame) => void;
@@ -96,75 +166,6 @@ export const GameHistory: React.FC<GameHistoryProps> = ({
     filter.result !== 'all' ||
     filter.opening !== 'all' ||
     (filter.searchQuery && filter.searchQuery.length > 0);
-
-  const getResultIcon = (game: CompletedGame) => {
-    if (game.winner === 'draw') {
-      return <span className="text-yellow-500">½</span>;
-    }
-    // In human-vs-ai, determine if human won
-    if (game.settings.mode === 'human-vs-ai') {
-      const humanColor = game.settings.whitePlayer.type === 'human' ? 'white' : 'black';
-      if (game.winner === humanColor) {
-        return <Crown className="w-4 h-4 text-yellow-500" />;
-      } else {
-        return <X className="w-4 h-4 text-red-500" />;
-      }
-    }
-    // For AI vs AI, just show winner
-    return game.winner === 'white' ? (
-      <span className="text-lg">♔</span>
-    ) : (
-      <span className="text-lg">♚</span>
-    );
-  };
-
-  const getResultBadge = (game: CompletedGame) => {
-    if (game.winner === 'draw') {
-      return (
-        <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-[10px]">
-          Draw
-        </Badge>
-      );
-    }
-
-    if (game.settings.mode === 'human-vs-ai') {
-      const humanColor = game.settings.whitePlayer.type === 'human' ? 'white' : 'black';
-      const humanWon = game.winner === humanColor;
-      return (
-        <Badge
-          variant={humanWon ? 'default' : 'secondary'}
-          className={`text-[10px] ${
-            humanWon
-              ? 'bg-green-500/20 text-green-400 border-green-500/30'
-              : 'bg-red-500/20 text-red-400 border-red-500/30'
-          }`}
-        >
-          {humanWon ? 'Victory' : 'Defeat'}
-        </Badge>
-      );
-    }
-
-    return (
-      <Badge variant="secondary" className="bg-primary/20 text-primary border-primary/30 text-[10px]">
-        {game.winner === 'white' ? 'White Won' : 'Black Won'}
-      </Badge>
-    );
-  };
-
-  const getResultTypeLabel = (game: CompletedGame) => {
-    switch (game.resultType) {
-      case 'checkmate':
-        return 'Checkmate';
-      case 'resignation':
-        return 'Resignation';
-      case 'timeout':
-        return 'Time';
-      case 'draw':
-        return 'Draw';
-      default:
-        return '';
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -292,14 +293,16 @@ export const GameHistory: React.FC<GameHistoryProps> = ({
                 <div className="space-y-3 p-3 bg-card/50 rounded-lg border border-border animate-fade-in">
                   {/* Opponent Type */}
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Opponent</label>
+                    <label htmlFor="filter-opponent" className="text-xs text-muted-foreground">Opponent</label>
                     <Select
+                      id="filter-opponent"
                       value={filter.opponentType || 'all'}
                       onChange={(e) =>
                         setFilter({ ...filter, opponentType: e.target.value as GameHistoryFilter['opponentType'] })
                       }
                       className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
                       data-testid="filter-opponent"
+                      aria-label="Filter by opponent type"
                     >
                       <option value="all">All Games</option>
                       <option value="ai">vs AI</option>
@@ -309,14 +312,16 @@ export const GameHistory: React.FC<GameHistoryProps> = ({
 
                   {/* Result */}
                   <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Result</label>
+                    <label htmlFor="filter-result" className="text-xs text-muted-foreground">Result</label>
                     <Select
+                      id="filter-result"
                       value={filter.result || 'all'}
                       onChange={(e) =>
                         setFilter({ ...filter, result: e.target.value as GameHistoryFilter['result'] })
                       }
                       className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
                       data-testid="filter-result"
+                      aria-label="Filter by game result"
                     >
                       <option value="all">All Results</option>
                       <option value="win">Wins</option>
@@ -328,12 +333,14 @@ export const GameHistory: React.FC<GameHistoryProps> = ({
                   {/* Opening */}
                   {uniqueOpenings.length > 0 && (
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">Opening</label>
+                      <label htmlFor="filter-opening" className="text-xs text-muted-foreground">Opening</label>
                       <Select
+                        id="filter-opening"
                         value={filter.opening || 'all'}
                         onChange={(e) => setFilter({ ...filter, opening: e.target.value })}
                         className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
                         data-testid="filter-opening"
+                        aria-label="Filter by opening"
                       >
                         <option value="all">All Openings</option>
                         {uniqueOpenings.map((opening) => (

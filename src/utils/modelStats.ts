@@ -1,15 +1,11 @@
 import { GameRecord, ModelStats } from '../types/chess';
+import { getArrayFromStorage, setToStorage, removeFromStorage } from './storageUtils';
 
 const STORAGE_KEY = 'ai_chess_model_stats';
 
 // Get all stored game records
 export function getGameRecords(): GameRecord[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
+  return getArrayFromStorage<GameRecord>(STORAGE_KEY);
 }
 
 // Save a new game record
@@ -21,7 +17,7 @@ export function saveGameRecord(record: Omit<GameRecord, 'id' | 'timestamp'>): Ga
     timestamp: Date.now(),
   };
   records.push(newRecord);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  setToStorage(STORAGE_KEY, records);
   return newRecord;
 }
 
@@ -110,5 +106,5 @@ export function getHeadToHead(model1: string, model2: string): {
 
 // Clear all statistics
 export function clearAllStats(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  removeFromStorage(STORAGE_KEY);
 }

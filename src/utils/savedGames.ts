@@ -1,16 +1,18 @@
 import { SavedGame, GameSettings, ClockState } from '../types/chess';
+import {
+  getArrayFromStorage,
+  setArrayToStorageWithCleanup,
+  setToStorage,
+  removeFromStorage,
+  formatRelativeTimestamp,
+} from './storageUtils';
 
 const STORAGE_KEY = 'ai_chess_saved_games';
 const MAX_SAVED_GAMES = 20;
 
 // Get all saved games
 export function getSavedGames(): SavedGame[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
+  return getArrayFromStorage<SavedGame>(STORAGE_KEY);
 }
 
 // Save a game
@@ -45,12 +47,9 @@ export function saveGame(
   // Add new game at the beginning
   games.unshift(newGame);
 
-  // Limit to MAX_SAVED_GAMES
-  if (games.length > MAX_SAVED_GAMES) {
-    games.splice(MAX_SAVED_GAMES);
-  }
+  // Save with automatic cleanup on quota exceeded
+  setArrayToStorageWithCleanup(STORAGE_KEY, games, MAX_SAVED_GAMES);
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
   return newGame;
 }
 
@@ -83,8 +82,8 @@ export function updateSavedGame(
     result: result || games[index].result,
   };
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
-  return games[index];
+  const success = setToStorage(STORAGE_KEY, games);
+  return success ? games[index] : null;
 }
 
 // Delete a saved game
@@ -94,8 +93,7 @@ export function deleteSavedGame(id: string): boolean {
 
   if (filteredGames.length === games.length) return false;
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredGames));
-  return true;
+  return setToStorage(STORAGE_KEY, filteredGames);
 }
 
 // Get a specific saved game by ID
@@ -106,7 +104,7 @@ export function getSavedGameById(id: string): SavedGame | null {
 
 // Clear all saved games
 export function clearAllSavedGames(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  removeFromStorage(STORAGE_KEY);
 }
 
 // Generate a default name for the saved game
@@ -129,28 +127,5 @@ function generateDefaultName(settings: GameSettings): string {
   return `${whiteLabel} vs ${blackLabel} - ${dateStr}`;
 }
 
-// Format timestamp for display
-export function formatTimestamp(timestamp: number): string {
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diffMs = now.getTime() - timestamp;
-  const diffHours = diffMs / (1000 * 60 * 60);
-  const diffDays = diffMs / (1000 * 60 * 60 * 24);
-
-  if (diffHours < 1) {
-    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-    return diffMinutes <= 1 ? 'Just now' : `${diffMinutes} minutes ago`;
-  } else if (diffHours < 24) {
-    const hours = Math.floor(diffHours);
-    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  } else if (diffDays < 7) {
-    const days = Math.floor(diffDays);
-    return `${days} day${days > 1 ? 's' : ''} ago`;
-  } else {
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-    });
-  }
-}
+// Format timestamp for display (re-exported for backward compatibility)
+export const formatTimestamp = formatRelativeTimestamp;

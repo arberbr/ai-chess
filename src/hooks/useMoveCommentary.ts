@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { generateMoveCommentary, MoveCommentary } from '@/utils/openrouter';
+import { useMountedRef } from './useCleanupTimeouts';
 
 interface UseMoveCommentaryReturn {
   commentaries: Map<number, MoveCommentary>;
@@ -30,12 +31,22 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
     }
   });
 
+  // Track mounted state to prevent state updates after unmount
+  const isMountedRef = useMountedRef();
+  // Use ref to access commentaries without adding to dependency array
+  const commentariesRef = useRef(commentaries);
+
+  useEffect(() => {
+    commentariesRef.current = commentaries;
+  }, [commentaries]);
+
   const setEnabled = useCallback((enabled: boolean) => {
     setIsEnabled(enabled);
     try {
       localStorage.setItem('chess_move_commentary_enabled', JSON.stringify(enabled));
-    } catch {
-      // Storage error, ignore
+    } catch (error) {
+      // Storage error - log for debugging but don't disrupt user experience
+      console.warn('Failed to save commentary preference to localStorage:', error);
     }
   }, []);
 
@@ -48,8 +59,8 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
       moveIndex: number,
       isWhiteMove: boolean
     ) => {
-      // Skip if already generated or loading
-      const existing = commentaries.get(moveIndex);
+      // Skip if already generated or loading (use ref to avoid stale closure)
+      const existing = commentariesRef.current.get(moveIndex);
       if (existing && !existing.error) {
         return;
       }
@@ -78,6 +89,9 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
           isWhiteMove
         );
 
+        // Only update state if still mounted
+        if (!isMountedRef.current) return;
+
         setCommentaries((prev) => {
           const next = new Map(prev);
           next.set(moveIndex, {
@@ -88,6 +102,9 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
           return next;
         });
       } catch (error) {
+        // Only update state if still mounted
+        if (!isMountedRef.current) return;
+
         setCommentaries((prev) => {
           const next = new Map(prev);
           next.set(moveIndex, {
@@ -100,7 +117,7 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
         });
       }
     },
-    [commentaries]
+    [] // Removed commentaries dependency - using ref instead
   );
 
   const getCommentary = useCallback(

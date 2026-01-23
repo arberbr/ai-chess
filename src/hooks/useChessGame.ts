@@ -32,6 +32,7 @@ import {
   OpeningBookConfig,
   DEFAULT_OPENING_BOOK_CONFIG,
 } from '../utils/openingBook';
+import { useCleanupTimeouts } from './useCleanupTimeouts';
 
 // Move result information for sound effects
 export interface MoveResult {
@@ -147,7 +148,9 @@ export function useChessGame({
   const currentOpeningNameRef = useRef<string | null>(null);
   const isProcessingAIMove = useRef(false);
   const isAnimating = useRef(false);
-  const illegalMoveTimeoutRef = useRef<number | null>(null);
+
+  // Centralized timeout management for cleanup
+  const { isMounted, setTrackedTimeout, clearTrackedTimeout } = useCleanupTimeouts();
 
   const updateGameState = useCallback(() => {
     // Add current position to history for repetition tracking
@@ -352,14 +355,20 @@ export function useChessGame({
           setError(`Invalid move from AI: ${uciMove}`);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error making AI move');
+        // Only update state if still mounted
+        if (isMounted()) {
+          setError(err instanceof Error ? err.message : 'Error making AI move');
+        }
       } finally {
-        setIsThinking(false);
-        setThinkingPlayer(null);
+        // Only update state if still mounted
+        if (isMounted()) {
+          setIsThinking(false);
+          setThinkingPlayer(null);
+        }
         isProcessingAIMove.current = false;
       }
     },
-    [apiKey, executeAnimatedMove, openingBookConfig, onOpeningBookMove]
+    [apiKey, executeAnimatedMove, openingBookConfig, onOpeningBookMove, isMounted]
   );
 
   // Check if it's AI's turn
@@ -488,14 +497,11 @@ export function useChessGame({
           const illegalInfo = getIllegalMoveReason(chessRef.current, selectedSquare, square, currentTurn);
           setIllegalMoveInfo(illegalInfo);
 
-          // Clear previous timeout if exists
-          if (illegalMoveTimeoutRef.current) {
-            clearTimeout(illegalMoveTimeoutRef.current);
-          }
-
           // Auto-clear after 3 seconds
-          illegalMoveTimeoutRef.current = window.setTimeout(() => {
-            setIllegalMoveInfo(null);
+          setTrackedTimeout('illegalMove', () => {
+            if (isMounted()) {
+              setIllegalMoveInfo(null);
+            }
           }, 3000);
 
           if (onIllegalMove) {
@@ -524,6 +530,8 @@ export function useChessGame({
       isThinking,
       executeAnimatedMove,
       onIllegalMove,
+      setTrackedTimeout,
+      isMounted,
     ]
   );
 
@@ -563,28 +571,38 @@ export function useChessGame({
     setPendingPromotion(null);
     setStockfishEvaluation(null);
     setCurrentOpeningName(null);
-    if (illegalMoveTimeoutRef.current) {
-      clearTimeout(illegalMoveTimeoutRef.current);
-      illegalMoveTimeoutRef.current = null;
-    }
+    clearTrackedTimeout('illegalMove');
+    clearTrackedTimeout('drawOffer');
     isProcessingAIMove.current = false;
     isAnimating.current = false;
-  }, []);
+  }, [clearTrackedTimeout]);
 
   const undoMove = useCallback(() => {
     if (isThinking) return;
+
+    // Pop position history for each undo (don't use updateGameState which pushes)
     chessRef.current.undo();
+    if (positionHistoryRef.current.length > 1) {
+      positionHistoryRef.current.pop();
+    }
+
     // In Human vs AI mode, undo twice to undo both player and AI move
     if (
       settings.mode === 'human-vs-ai' &&
       chessRef.current.history().length > 0
     ) {
       chessRef.current.undo();
+      if (positionHistoryRef.current.length > 1) {
+        positionHistoryRef.current.pop();
+      }
     }
-    updateGameState();
+
+    // Update game state without adding to history
+    const newState = getGameState(chessRef.current, positionHistoryRef.current);
+    setGameState(newState);
     setSelectedSquare(null);
     setLegalMoves([]);
-  }, [isThinking, settings.mode, updateGameState]);
+  }, [isThinking, settings.mode]);
 
   // Resign the game
   const resignGame = useCallback(
@@ -629,11 +647,13 @@ export function useChessGame({
     } else {
       setDrawOfferStatus('declined');
       // Auto-clear declined status after a delay
-      setTimeout(() => {
-        setDrawOfferStatus('none');
+      setTrackedTimeout('drawOffer', () => {
+        if (isMounted()) {
+          setDrawOfferStatus('none');
+        }
       }, 3000);
     }
-  }, [gameState.isGameOver, gameState.moveHistory.length, isThinking, onGameEnd]);
+  }, [gameState.isGameOver, gameState.moveHistory.length, isThinking, onGameEnd, setTrackedTimeout, isMounted]);
 
   const clearDrawOfferStatus = useCallback(() => {
     setDrawOfferStatus('none');
@@ -641,11 +661,8 @@ export function useChessGame({
 
   const clearIllegalMoveInfo = useCallback(() => {
     setIllegalMoveInfo(null);
-    if (illegalMoveTimeoutRef.current) {
-      clearTimeout(illegalMoveTimeoutRef.current);
-      illegalMoveTimeoutRef.current = null;
-    }
-  }, []);
+    clearTrackedTimeout('illegalMove');
+  }, [clearTrackedTimeout]);
 
   // Complete a pending pawn promotion with the selected piece
   const completePromotion = useCallback(

@@ -30,13 +30,30 @@ export const STOCKFISH_DEPTH_BY_DIFFICULTY: Record<string, number> = {
 
 type StockfishMessageHandler = (evaluation: StockfishEvaluation) => void;
 
+// Queued analysis request
+interface AnalysisRequest {
+  fen: string;
+  options: StockfishOptions;
+  resolve: (evaluation: StockfishEvaluation) => void;
+  reject: (error: Error) => void;
+}
+
 class StockfishEngine {
   private worker: Worker | null = null;
   private isReady: boolean = false;
+  private initializationFailed: boolean = false;
   private readyPromise: Promise<void> | null = null;
   private currentMessageHandler: StockfishMessageHandler | null = null;
   private pendingResolve: ((evaluation: StockfishEvaluation) => void) | null = null;
+  private pendingReject: ((error: Error) => void) | null = null;
   private currentEvaluation: Partial<StockfishEvaluation> = {};
+
+  // Request queue to prevent race conditions with concurrent analyze() calls
+  private analysisQueue: AnalysisRequest[] = [];
+  private isProcessing: boolean = false;
+
+  // Initialization timeout (10 seconds)
+  private static readonly INIT_TIMEOUT = 10000;
 
   constructor() {
     this.initWorker();
@@ -63,6 +80,7 @@ class StockfishEngine {
         this.setupWorker();
       } catch (e2) {
         console.error('Failed to create Stockfish worker:', e2);
+        this.initializationFailed = true;
       }
     }
   }
@@ -76,28 +94,53 @@ class StockfishEngine {
 
     this.worker.onerror = (error) => {
       console.error('Stockfish worker error:', error);
+      // Reject any pending analysis
+      if (this.pendingReject) {
+        this.pendingReject(new Error('Stockfish worker error'));
+        this.pendingResolve = null;
+        this.pendingReject = null;
+      }
+      // Reject all queued requests
+      this.rejectAllQueued(new Error('Stockfish worker error'));
     };
 
-    // Initialize UCI mode
-    this.readyPromise = new Promise((resolve) => {
-      const originalHandler = this.worker!.onmessage;
+    // Initialize UCI mode with timeout
+    this.readyPromise = new Promise((resolve, reject) => {
+      const timeoutId = setTimeout(() => {
+        this.initializationFailed = true;
+        reject(new Error('Stockfish initialization timed out'));
+      }, StockfishEngine.INIT_TIMEOUT);
 
       this.worker!.onmessage = (event: MessageEvent) => {
         const data = event.data;
         if (typeof data === 'string' && data === 'uciok') {
+          clearTimeout(timeoutId);
           this.isReady = true;
           // Restore normal message handler
           this.worker!.onmessage = (e: MessageEvent) => {
             this.handleMessage(e.data);
           };
           resolve();
-        } else if (originalHandler) {
+        } else {
           this.handleMessage(data);
         }
       };
 
       this.sendCommand('uci');
     });
+
+    // Handle initialization failure silently (will be caught in waitReady)
+    this.readyPromise.catch(() => {
+      this.initializationFailed = true;
+    });
+  }
+
+  private rejectAllQueued(error: Error): void {
+    while (this.analysisQueue.length > 0) {
+      const request = this.analysisQueue.shift()!;
+      request.reject(error);
+    }
+    this.isProcessing = false;
   }
 
   private handleMessage(data: unknown): void {
@@ -172,10 +215,15 @@ class StockfishEngine {
     if (this.pendingResolve) {
       this.pendingResolve(evaluation);
       this.pendingResolve = null;
+      this.pendingReject = null;
     }
 
     // Reset current evaluation for next search
     this.currentEvaluation = {};
+
+    // Process next item in queue
+    this.isProcessing = false;
+    this.processQueue();
   }
 
   private sendCommand(command: string): void {
@@ -185,6 +233,9 @@ class StockfishEngine {
   }
 
   async waitReady(): Promise<void> {
+    if (this.initializationFailed) {
+      throw new Error('Stockfish failed to initialize');
+    }
     if (this.isReady) return;
     if (this.readyPromise) {
       await this.readyPromise;
@@ -196,10 +247,24 @@ class StockfishEngine {
     this.sendCommand(`position fen ${fen}`);
   }
 
-  async analyze(fen: string, options: StockfishOptions = {}): Promise<StockfishEvaluation> {
-    await this.waitReady();
+  // Process the analysis queue sequentially to prevent race conditions
+  private processQueue(): void {
+    if (this.isProcessing || this.analysisQueue.length === 0) {
+      return;
+    }
 
+    const request = this.analysisQueue.shift()!;
+    this.isProcessing = true;
+    this.executeAnalysis(request);
+  }
+
+  private executeAnalysis(request: AnalysisRequest): void {
+    const { fen, options, resolve, reject } = request;
     const { depth = 15, moveTime, multiPV = 1 } = options;
+
+    // Store the resolve/reject for when bestmove is received
+    this.pendingResolve = resolve;
+    this.pendingReject = reject;
 
     // Set position
     this.sendCommand(`position fen ${fen}`);
@@ -217,10 +282,16 @@ class StockfishEngine {
       goCommand += ` depth ${depth}`;
     }
 
-    // Return promise that resolves when bestmove is received
-    return new Promise((resolve) => {
-      this.pendingResolve = resolve;
-      this.sendCommand(goCommand);
+    this.sendCommand(goCommand);
+  }
+
+  async analyze(fen: string, options: StockfishOptions = {}): Promise<StockfishEvaluation> {
+    await this.waitReady();
+
+    // Add request to queue and return promise
+    return new Promise((resolve, reject) => {
+      this.analysisQueue.push({ fen, options, resolve, reject });
+      this.processQueue();
     });
   }
 
@@ -263,6 +334,15 @@ class StockfishEngine {
 
   quit(): void {
     this.sendCommand('quit');
+    // Reject any pending analysis
+    if (this.pendingReject) {
+      this.pendingReject(new Error('Stockfish engine terminated'));
+      this.pendingResolve = null;
+      this.pendingReject = null;
+    }
+    // Reject all queued requests
+    this.rejectAllQueued(new Error('Stockfish engine terminated'));
+
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;

@@ -29,6 +29,7 @@ import { useHints } from '@/hooks/useHints';
 import { useChessClock } from '@/hooks/useChessClock';
 import { usePositionEvaluation } from '@/hooks/usePositionEvaluation';
 import { useSpectatorControls } from '@/hooks/useSpectatorControls';
+import { useCleanupTimeouts } from '@/hooks/useCleanupTimeouts';
 import { SpectatorControls } from '@/components/SpectatorControls';
 import { GameSettings, PieceColor, PieceType, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, Square, IllegalMoveInfo, BoardTheme, PieceSetConfig, SavedGame, CoordinateDisplay } from '@/types/chess';
 import { useSound } from '@/hooks/useSound';
@@ -102,6 +103,9 @@ export const Game: React.FC<GameProps> = ({
   const chessRef = useRef<Chess>(new Chess());
   const gameStartTimeRef = useRef<number>(Date.now());
 
+  // Centralized timeout management for cleanup
+  const { isMounted, setTrackedTimeout } = useCleanupTimeouts();
+
   // Sound effects
   const { playSound, playMoveSound } = useSound({ settings: soundSettings });
 
@@ -141,17 +145,26 @@ export const Game: React.FC<GameProps> = ({
     const winner = color === 'w' ? 'Black' : 'White';
     const result = `${winner} wins on time!`;
     setGameResult(result);
-    playSound('gameEnd');
+
+    try {
+      playSound('gameEnd');
+    } catch (error) {
+      console.warn('Failed to play game end sound:', error);
+    }
 
     // Auto-save completed game to history
-    saveCompletedGame(
-      chessRef.current.fen(),
-      chessRef.current.history(),
-      settings,
-      result,
-      lastOpeningNameRef.current,
-      gameStartTimeRef.current
-    );
+    try {
+      saveCompletedGame(
+        chessRef.current.fen(),
+        chessRef.current.history(),
+        settings,
+        result,
+        lastOpeningNameRef.current,
+        gameStartTimeRef.current
+      );
+    } catch (error) {
+      console.error('Failed to save completed game on timeout:', error);
+    }
   }, [playSound, settings]);
 
   // Handle move completion for sound effects
@@ -188,7 +201,11 @@ export const Game: React.FC<GameProps> = ({
 
     // Play appropriate game end sound (checkmate/draw sounds are played via onMoveComplete)
     if (result.includes('resignation') || result.includes('time')) {
-      playSound('gameEnd');
+      try {
+        playSound('gameEnd');
+      } catch (error) {
+        console.warn('Failed to play game end sound:', error);
+      }
     }
 
     // Save game record for AI vs AI games with model selection
@@ -200,32 +217,46 @@ export const Game: React.FC<GameProps> = ({
         gameResult = 'black';
       }
 
-      saveGameRecord({
-        whiteModel: settings.whitePlayer.model,
-        whiteModelName: settings.whitePlayer.modelName || 'Unknown',
-        blackModel: settings.blackPlayer.model,
-        blackModelName: settings.blackPlayer.modelName || 'Unknown',
-        result: gameResult,
-        moves: chessRef.current.history().length,
-      });
-      setStatsRefreshTrigger(prev => prev + 1);
+      try {
+        saveGameRecord({
+          whiteModel: settings.whitePlayer.model,
+          whiteModelName: settings.whitePlayer.modelName || 'Unknown',
+          blackModel: settings.blackPlayer.model,
+          blackModelName: settings.blackPlayer.modelName || 'Unknown',
+          result: gameResult,
+          moves: chessRef.current.history().length,
+        });
+        setStatsRefreshTrigger(prev => prev + 1);
+      } catch (error) {
+        console.error('Failed to save game record:', error);
+      }
     }
 
     // Auto-save completed game to history
-    const completedGame = saveCompletedGame(
-      chessRef.current.fen(),
-      chessRef.current.history(),
-      settings,
-      result,
-      openingName,
-      gameStartTimeRef.current
-    );
+    let completedGame;
+    try {
+      completedGame = saveCompletedGame(
+        chessRef.current.fen(),
+        chessRef.current.history(),
+        settings,
+        result,
+        openingName,
+        gameStartTimeRef.current
+      );
+    } catch (error) {
+      console.error('Failed to save completed game:', error);
+      return; // Can't continue without completed game for achievements/ELO
+    }
 
     // Check for new achievements after game completion
     if (settings.mode === 'human-vs-ai') {
       // Small delay to ensure localStorage is updated
       setTimeout(() => {
-        checkForNewAchievements(completedGame);
+        try {
+          checkForNewAchievements(completedGame);
+        } catch (error) {
+          console.error('Failed to check achievements:', error);
+        }
       }, 100);
 
       // Record ELO rating change for human vs AI games
@@ -241,7 +272,11 @@ export const Game: React.FC<GameProps> = ({
         eloResult = 'loss';
       }
 
-      recordEloResult(eloResult, aiDifficulty, aiEngine, completedGame.id);
+      try {
+        recordEloResult(eloResult, aiDifficulty, aiEngine, completedGame.id);
+      } catch (error) {
+        console.error('Failed to record ELO result:', error);
+      }
     }
   }, [stopClock, playSound, settings, checkForNewAchievements, recordEloResult]);
 
@@ -395,6 +430,18 @@ export const Game: React.FC<GameProps> = ({
     prevMoveCountRef.current = currentMoveCount;
   }, [gameState.moveHistory.length, gameState.turn, gameState.isGameOver, gameResult, isTimeControlEnabled, startClock, switchPlayer, stopClock]);
 
+  // Handle clock pause/resume when spectator controls are used (AI vs AI mode)
+  React.useEffect(() => {
+    if (!isAIvsAI || !isTimeControlEnabled || gameState.isGameOver || gameResult) return;
+
+    if (spectatorState.isPaused) {
+      stopClock();
+    } else if (gameState.moveHistory.length > 0) {
+      // Resume clock for current player when unpaused (only if game has started)
+      startClock(gameState.turn);
+    }
+  }, [isAIvsAI, isTimeControlEnabled, spectatorState.isPaused, gameState.isGameOver, gameResult, gameState.turn, gameState.moveHistory.length, stopClock, startClock]);
+
   // Generate move commentary when moves are made
   React.useEffect(() => {
     if (!commentaryEnabled || gameState.moveHistory.length === 0) return;
@@ -534,9 +581,13 @@ export const Game: React.FC<GameProps> = ({
     }
     // First select the source square to set up the move
     selectSquare(from);
-    // Then execute the move by selecting the destination
-    setTimeout(() => selectSquare(to), 10);
-  }, [selectSquare, hintState.currentHint, clearHint]);
+    // Then execute the move by selecting the destination with slight delay
+    setTrackedTimeout('dragMove', () => {
+      if (isMounted()) {
+        selectSquare(to);
+      }
+    }, 10);
+  }, [selectSquare, hintState.currentHint, clearHint, setTrackedTimeout, isMounted]);
 
   const handleEnterAnalysis = () => {
     // Save the move history before entering analysis mode
@@ -587,7 +638,11 @@ export const Game: React.FC<GameProps> = ({
     setSaveGameName('');
 
     // Clear the message after 2 seconds
-    setTimeout(() => setSaveMessage(null), 2000);
+    setTrackedTimeout('saveMessage', () => {
+      if (isMounted()) {
+        setSaveMessage(null);
+      }
+    }, 2000);
   }, [
     currentSavedGameId,
     gameState.fen,
@@ -598,6 +653,8 @@ export const Game: React.FC<GameProps> = ({
     isTimeControlEnabled,
     gameResult,
     saveGameName,
+    setTrackedTimeout,
+    isMounted,
   ]);
 
   // Determine if board should be flipped (human plays black)

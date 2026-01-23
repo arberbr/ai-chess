@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { Square, Piece, AnimatingMove, AnimationSpeed, ANIMATION_DURATIONS, HintMove, BoardTheme, PieceSetConfig, CoordinateDisplay, BoardAnnotations, AnnotationColor } from '@/types/chess';
 import { getPieceSymbol, FILES, RANKS, getSquareColor } from '@/utils/chess';
 import { Chess } from 'chess.js';
-import { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useMemo, memo } from 'react';
 import { useTouchDrag } from '@/hooks/useTouchDrag';
 import { getBoardTheme, getPieceSet } from '@/data/themes';
 
@@ -70,7 +70,7 @@ interface SquareProps {
   pieceSet: PieceSetConfig;
 }
 
-const ChessSquare: React.FC<SquareProps> = ({
+const ChessSquare = memo<SquareProps>(({
   square,
   piece,
   isLight,
@@ -96,8 +96,8 @@ const ChessSquare: React.FC<SquareProps> = ({
   theme,
   pieceSet,
 }) => {
-  // Compute dynamic styles based on theme
-  const getSquareStyle = (): React.CSSProperties => {
+  // Memoize square style computation
+  const squareStyle = useMemo((): React.CSSProperties => {
     const baseColor = isLight ? theme.colors.lightSquare : theme.colors.darkSquare;
     const style: React.CSSProperties = { backgroundColor: baseColor };
 
@@ -125,16 +125,17 @@ const ChessSquare: React.FC<SquareProps> = ({
     }
 
     return style;
-  };
+  }, [isLight, theme, isSelected, isDragSource, isDragTarget, isHoveredPiece, isHintFrom, isHintTo, isLastMove, isInvalidTarget]);
 
-  // Get piece styling based on piece set
-  const getPieceStyle = (color: 'w' | 'b'): React.CSSProperties => {
+  // Memoize piece style computation
+  const pieceStyle = useMemo((): React.CSSProperties | undefined => {
+    if (!piece) return undefined;
     return {
-      color: color === 'w' ? pieceSet.whiteColor : pieceSet.blackColor,
-      filter: `drop-shadow(${color === 'w' ? pieceSet.whiteShadow : pieceSet.blackShadow})`,
+      color: piece.color === 'w' ? pieceSet.whiteColor : pieceSet.blackColor,
+      filter: `drop-shadow(${piece.color === 'w' ? pieceSet.whiteShadow : pieceSet.blackShadow})`,
       fontWeight: pieceSet.fontWeight || 'normal',
     };
-  };
+  }, [piece, pieceSet]);
 
   return (
     <div
@@ -155,7 +156,7 @@ const ChessSquare: React.FC<SquareProps> = ({
         // Touch action for smooth dragging
         'touch-none'
       )}
-      style={getSquareStyle()}
+      style={squareStyle}
       onClick={disabled ? undefined : onClick}
       onTouchStart={disabled ? undefined : onTouchStart}
       onContextMenu={onContextMenu}
@@ -221,7 +222,7 @@ const ChessSquare: React.FC<SquareProps> = ({
       )}
 
       {/* Chess piece - hide if this square is the source of an animation or being dragged */}
-      {piece && !isAnimatingFrom && !isDragSource && (
+      {piece && !isAnimatingFrom && !isDragSource && pieceStyle && (
         <span
           className={cn(
             // Responsive font size for pieces
@@ -230,14 +231,17 @@ const ChessSquare: React.FC<SquareProps> = ({
             // Disable hover scale on touch devices (handled by drag)
             !disabled && 'sm:hover:scale-105'
           )}
-          style={getPieceStyle(piece.color)}
+          style={pieceStyle}
         >
           {getPieceSymbol(piece)}
         </span>
       )}
     </div>
   );
-};
+});
+
+// Add displayName for better debugging in React DevTools
+ChessSquare.displayName = 'ChessSquare';
 
 // Helper to convert square notation to grid position
 const squareToPosition = (square: Square, flipped: boolean): { row: number; col: number } => {
@@ -277,8 +281,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   onAddHighlight,
   onClearAnnotations: _onClearAnnotations,
 }) => {
-  const files = flipped ? [...FILES].reverse() : FILES;
-  const ranks = flipped ? [...RANKS].reverse() : RANKS;
+  // Memoize files and ranks arrays to prevent unnecessary re-renders
+  const files = useMemo(() => flipped ? [...FILES].reverse() : FILES, [flipped]);
+  const ranks = useMemo(() => flipped ? [...RANKS].reverse() : RANKS, [flipped]);
   const boardRef = useRef<HTMLDivElement>(null);
   const [animationStarted, setAnimationStarted] = useState(false);
   const [dragTargetSquare, setDragTargetSquare] = useState<Square | null>(null);

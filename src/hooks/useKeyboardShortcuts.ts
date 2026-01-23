@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 
 export interface KeyboardShortcuts {
   // Game controls
@@ -33,9 +33,20 @@ export function useKeyboardShortcuts({
   shortcuts,
   enabled = true,
 }: UseKeyboardShortcutsOptions) {
+  // Use ref to avoid recreating handler when shortcuts object changes
+  // This prevents event listener re-registration on every render
+  const shortcutsRef = useRef(shortcuts);
+
+  // Keep shortcuts ref up to date
+  useEffect(() => {
+    shortcutsRef.current = shortcuts;
+  }, [shortcuts]);
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (!enabled) return;
+
+      const s = shortcutsRef.current;
 
       // Don't trigger shortcuts when typing in input/textarea
       if (
@@ -48,7 +59,7 @@ export function useKeyboardShortcuts({
       // Ctrl/Cmd + Z = Undo
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
         e.preventDefault();
-        shortcuts.onUndo?.();
+        s.onUndo?.();
         return;
       }
 
@@ -58,21 +69,21 @@ export function useKeyboardShortcuts({
       // Escape = Back / Cancel
       if (e.key === 'Escape') {
         e.preventDefault();
-        shortcuts.onBack?.();
+        s.onBack?.();
         return;
       }
 
       // F = Flip board
       if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
-        shortcuts.onFlipBoard?.();
+        s.onFlipBoard?.();
         return;
       }
 
       // H = Hint
       if (e.key === 'h' || e.key === 'H') {
         e.preventDefault();
-        shortcuts.onHint?.();
+        s.onHint?.();
         return;
       }
 
@@ -80,9 +91,9 @@ export function useKeyboardShortcuts({
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         if (e.ctrlKey || e.metaKey) {
-          shortcuts.onFirstMove?.();
+          s.onFirstMove?.();
         } else {
-          shortcuts.onPreviousMove?.();
+          s.onPreviousMove?.();
         }
         return;
       }
@@ -90,9 +101,9 @@ export function useKeyboardShortcuts({
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         if (e.ctrlKey || e.metaKey) {
-          shortcuts.onLastMove?.();
+          s.onLastMove?.();
         } else {
-          shortcuts.onNextMove?.();
+          s.onNextMove?.();
         }
         return;
       }
@@ -100,14 +111,14 @@ export function useKeyboardShortcuts({
       // Home = First move
       if (e.key === 'Home') {
         e.preventDefault();
-        shortcuts.onFirstMove?.();
+        s.onFirstMove?.();
         return;
       }
 
       // End = Last move
       if (e.key === 'End') {
         e.preventDefault();
-        shortcuts.onLastMove?.();
+        s.onLastMove?.();
         return;
       }
 
@@ -115,7 +126,7 @@ export function useKeyboardShortcuts({
       if (e.key === 'c' || e.key === 'C') {
         if (!e.ctrlKey && !e.metaKey) {
           e.preventDefault();
-          shortcuts.onClearAnnotations?.();
+          s.onClearAnnotations?.();
           return;
         }
       }
@@ -123,14 +134,14 @@ export function useKeyboardShortcuts({
       // E = Toggle evaluation
       if (e.key === 'e' || e.key === 'E') {
         e.preventDefault();
-        shortcuts.onToggleEvaluation?.();
+        s.onToggleEvaluation?.();
         return;
       }
 
       // M = Toggle move history
       if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
-        shortcuts.onToggleMoveHistory?.();
+        s.onToggleMoveHistory?.();
         return;
       }
 
@@ -138,12 +149,12 @@ export function useKeyboardShortcuts({
       if (e.key === 'r' || e.key === 'R') {
         if (!e.ctrlKey && !e.metaKey) {
           e.preventDefault();
-          shortcuts.onReset?.();
+          s.onReset?.();
           return;
         }
       }
     },
-    [enabled, shortcuts]
+    [enabled] // Removed shortcuts from deps - using ref instead
   );
 
   useEffect(() => {

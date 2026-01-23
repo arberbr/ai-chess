@@ -291,13 +291,16 @@ export const AchievementBadges: React.FC<AchievementBadgesProps> = ({ onBack }) 
 
         <CardContent className="space-y-4 max-h-[65vh] overflow-y-auto">
           {/* Filters */}
-          <div className="flex flex-wrap gap-2 items-center">
-            <Filter className="w-4 h-4 text-muted-foreground" />
+          <div className="flex flex-wrap gap-2 items-center" role="group" aria-label="Achievement filters">
+            <Filter className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="achievement-category-filter" className="sr-only">Filter by category</label>
             <select
+              id="achievement-category-filter"
               value={filterCategory}
               onChange={e => setFilterCategory(e.target.value as AchievementCategory | 'all')}
               className="bg-muted/50 border border-border rounded px-2 py-1 text-sm"
               data-testid="achievement-category-filter"
+              aria-label="Filter achievements by category"
             >
               <option value="all">All Categories</option>
               {Object.entries(ACHIEVEMENT_CATEGORIES).map(([key, info]) => (
@@ -312,8 +315,9 @@ export const AchievementBadges: React.FC<AchievementBadgesProps> = ({ onBack }) 
                 checked={showUnlockedOnly}
                 onChange={e => setShowUnlockedOnly(e.target.checked)}
                 className="rounded"
+                aria-describedby="unlocked-only-desc"
               />
-              Unlocked only
+              <span id="unlocked-only-desc">Unlocked only</span>
             </label>
           </div>
 

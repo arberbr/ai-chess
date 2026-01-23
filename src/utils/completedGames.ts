@@ -1,16 +1,18 @@
 import { CompletedGame, GameSettings, GameHistoryFilter } from '../types/chess';
+import {
+  getArrayFromStorage,
+  setArrayToStorageWithCleanup,
+  setToStorage,
+  removeFromStorage,
+  formatRelativeTimestamp,
+} from './storageUtils';
 
 const STORAGE_KEY = 'ai_chess_completed_games';
 const MAX_COMPLETED_GAMES = 100;
 
 // Get all completed games
 export function getCompletedGames(): CompletedGame[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
+  return getArrayFromStorage<CompletedGame>(STORAGE_KEY);
 }
 
 // Determine result type from result string
@@ -65,12 +67,9 @@ export function saveCompletedGame(
   // Add new game at the beginning
   games.unshift(newGame);
 
-  // Limit to MAX_COMPLETED_GAMES
-  if (games.length > MAX_COMPLETED_GAMES) {
-    games.splice(MAX_COMPLETED_GAMES);
-  }
+  // Save with automatic cleanup on quota exceeded
+  setArrayToStorageWithCleanup(STORAGE_KEY, games, MAX_COMPLETED_GAMES);
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
   return newGame;
 }
 
@@ -81,8 +80,7 @@ export function deleteCompletedGame(id: string): boolean {
 
   if (filteredGames.length === games.length) return false;
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredGames));
-  return true;
+  return setToStorage(STORAGE_KEY, filteredGames);
 }
 
 // Get a specific completed game by ID
@@ -93,7 +91,7 @@ export function getCompletedGameById(id: string): CompletedGame | null {
 
 // Clear all completed games
 export function clearAllCompletedGames(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  removeFromStorage(STORAGE_KEY);
 }
 
 // Filter completed games
@@ -195,28 +193,5 @@ export function formatDuration(ms: number): string {
   }
 }
 
-// Format date for display
-export function formatGameDate(timestamp: number): string {
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diffMs = now.getTime() - timestamp;
-  const diffHours = diffMs / (1000 * 60 * 60);
-  const diffDays = diffMs / (1000 * 60 * 60 * 24);
-
-  if (diffHours < 1) {
-    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-    return diffMinutes <= 1 ? 'Just now' : `${diffMinutes} minutes ago`;
-  } else if (diffHours < 24) {
-    const hours = Math.floor(diffHours);
-    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  } else if (diffDays < 7) {
-    const days = Math.floor(diffDays);
-    return `${days} day${days > 1 ? 's' : ''} ago`;
-  } else {
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-    });
-  }
-}
+// Format date for display (re-exported for backward compatibility)
+export const formatGameDate = formatRelativeTimestamp;

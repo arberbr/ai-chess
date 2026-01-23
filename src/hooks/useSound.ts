@@ -118,6 +118,18 @@ export function useSound({ settings = DEFAULT_SOUND_SETTINGS }: UseSoundOptions 
     settingsRef.current = settings;
   }, [settings]);
 
+  // Clean up AudioContext on unmount to prevent resource leaks
+  useEffect(() => {
+    return () => {
+      if (audioContextRef.current) {
+        audioContextRef.current.close().catch((err) => {
+          console.warn('Failed to close audio context:', err);
+        });
+        audioContextRef.current = null;
+      }
+    };
+  }, []);
+
   // Initialize audio context on first user interaction
   const getAudioContext = useCallback(() => {
     if (!audioContextRef.current) {
@@ -125,7 +137,10 @@ export function useSound({ settings = DEFAULT_SOUND_SETTINGS }: UseSoundOptions 
     }
     // Resume audio context if suspended (browser autoplay policy)
     if (audioContextRef.current?.state === 'suspended') {
-      audioContextRef.current.resume();
+      // Handle promise properly - catch errors but don't block
+      audioContextRef.current.resume().catch((err) => {
+        console.warn('Failed to resume audio context:', err);
+      });
     }
     return audioContextRef.current;
   }, []);
@@ -159,6 +174,12 @@ export function useSound({ settings = DEFAULT_SOUND_SETTINGS }: UseSoundOptions 
     oscillator.start(now);
     oscillator.stop(now + config.duration);
 
+    // Clean up nodes when oscillator ends to prevent memory leaks
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      gainNode.disconnect();
+    };
+
     // Add harmonics if specified
     if (config.harmonics) {
       config.harmonics.forEach(harmonic => {
@@ -177,6 +198,12 @@ export function useSound({ settings = DEFAULT_SOUND_SETTINGS }: UseSoundOptions 
 
         harmOsc.start(now);
         harmOsc.stop(now + config.duration);
+
+        // Clean up harmonic nodes when they end
+        harmOsc.onended = () => {
+          harmOsc.disconnect();
+          harmGain.disconnect();
+        };
       });
     }
   }, [getAudioContext]);

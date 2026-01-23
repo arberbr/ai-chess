@@ -11,6 +11,7 @@ import { PlayerStatistics } from '@/components/PlayerStatistics';
 import { AchievementBadges } from '@/components/AchievementBadges';
 import { GameSettings, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, SavedGame, CompletedGame } from '@/types/chess';
 import { useBoardTheme } from '@/hooks/useBoardTheme';
+import { getFromStorage, setToStorage } from '@/utils/storageUtils';
 
 type AppState =
   | { view: 'setup' }
@@ -32,12 +33,10 @@ const DEFAULT_ANIMATION_SETTINGS: AnimationSettings = {
 function App() {
   const [appState, setAppState] = useState<AppState>({ view: 'setup' });
   const [animationSettings, setAnimationSettings] = useState<AnimationSettings>(() => {
-    const saved = localStorage.getItem('animation_settings');
-    return saved ? JSON.parse(saved) : DEFAULT_ANIMATION_SETTINGS;
+    return getFromStorage('animation_settings', DEFAULT_ANIMATION_SETTINGS);
   });
   const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => {
-    const saved = localStorage.getItem('sound_settings');
-    return saved ? JSON.parse(saved) : DEFAULT_SOUND_SETTINGS;
+    return getFromStorage('sound_settings', DEFAULT_SOUND_SETTINGS);
   });
 
   // Board theme management
@@ -115,7 +114,13 @@ function App() {
   };
 
   const handleLoadSavedGame = (savedGame: SavedGame) => {
-    const apiKey = localStorage.getItem('openrouter_api_key') || '';
+    // API key is stored as plain string, not JSON
+    let apiKey = '';
+    try {
+      apiKey = localStorage.getItem('openrouter_api_key') || '';
+    } catch (error) {
+      console.warn('Failed to read API key from localStorage:', error);
+    }
     setAppState({
       view: 'game',
       settings: savedGame.settings,
@@ -136,12 +141,12 @@ function App() {
 
   const handleAnimationSettingsChange = (newSettings: AnimationSettings) => {
     setAnimationSettings(newSettings);
-    localStorage.setItem('animation_settings', JSON.stringify(newSettings));
+    setToStorage('animation_settings', newSettings);
   };
 
   const handleSoundSettingsChange = (newSettings: SoundSettings) => {
     setSoundSettings(newSettings);
-    localStorage.setItem('sound_settings', JSON.stringify(newSettings));
+    setToStorage('sound_settings', newSettings);
   };
 
   if (appState.view === 'game') {
