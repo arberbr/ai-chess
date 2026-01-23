@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { Chess } from 'chess.js';
 import {
   Puzzle,
@@ -27,6 +27,20 @@ export interface UsePuzzleModeReturn {
 export function usePuzzleMode(): UsePuzzleModeReturn {
   const [solverState, setSolverState] = useState<PuzzleSolverState | null>(null);
   const chessRef = useRef<Chess | null>(null);
+  const opponentMoveTimeoutRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (opponentMoveTimeoutRef.current !== null) {
+        clearTimeout(opponentMoveTimeoutRef.current);
+        opponentMoveTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   // Start a new puzzle
   const startPuzzle = useCallback((puzzle: Puzzle) => {
@@ -133,9 +147,16 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
         const opponentResponse = step.opponentResponse;
 
         if (opponentResponse) {
-          // Make opponent's move
-          setTimeout(() => {
-            if (!chessRef.current) return;
+          // Make opponent's move after delay
+          // Clear any existing timeout first
+          if (opponentMoveTimeoutRef.current !== null) {
+            clearTimeout(opponentMoveTimeoutRef.current);
+          }
+
+          opponentMoveTimeoutRef.current = window.setTimeout(() => {
+            // Check if still mounted before updating state
+            if (!isMountedRef.current || !chessRef.current) return;
+
             makeMove(chessRef.current, opponentResponse.from, opponentResponse.to, opponentResponse.promotion);
             const opponentNotation = chessRef.current.history().slice(-1)[0];
 
@@ -153,6 +174,8 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
                 feedbackType: 'success',
               };
             });
+
+            opponentMoveTimeoutRef.current = null;
           }, 500);
 
           setSolverState(prev => prev ? {
@@ -237,6 +260,12 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
   const resetPuzzle = useCallback(() => {
     if (!solverState) return;
 
+    // Clear any pending opponent move timeout
+    if (opponentMoveTimeoutRef.current !== null) {
+      clearTimeout(opponentMoveTimeoutRef.current);
+      opponentMoveTimeoutRef.current = null;
+    }
+
     const chess = new Chess(solverState.puzzle.initialFen);
     chessRef.current = chess;
 
@@ -259,6 +288,12 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
   // Exit the puzzle and return the attempt data
   const exitPuzzle = useCallback((): PuzzleAttempt | null => {
     if (!solverState) return null;
+
+    // Clear any pending opponent move timeout
+    if (opponentMoveTimeoutRef.current !== null) {
+      clearTimeout(opponentMoveTimeoutRef.current);
+      opponentMoveTimeoutRef.current = null;
+    }
 
     const attempt: PuzzleAttempt = {
       puzzleId: solverState.puzzle.id,

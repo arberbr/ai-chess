@@ -124,10 +124,16 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
     if (!validation.isValid || !validation.normalizedFen) return;
 
     const name = saveNameInput.trim() || 'Custom Position';
-    savePosition(name, validation.normalizedFen);
-    setSavedPositions(getSavedPositions());
-    setSaveNameInput('');
-    setShowSaveForm(false);
+    const result = savePosition(name, validation.normalizedFen);
+
+    if (result.success) {
+      setSavedPositions(getSavedPositions());
+      setSaveNameInput('');
+      setShowSaveForm(false);
+    } else {
+      // Position already validated, so this is likely a storage error
+      console.error('Failed to save position:', result.error);
+    }
   };
 
   const handleDeleteSavedPosition = (id: string) => {

@@ -50,7 +50,22 @@ export function saveGame(
     games.splice(MAX_SAVED_GAMES);
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+  } catch (error) {
+    console.error('Failed to save game to localStorage:', error);
+    // If storage is full, try removing oldest games (at the end) and retry
+    if (games.length > 1) {
+      // Keep the newest half of games (they're at the beginning)
+      const keepCount = Math.ceil(games.length / 2);
+      games.length = keepCount;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+      } catch {
+        console.error('Failed to save game even after cleanup');
+      }
+    }
+  }
   return newGame;
 }
 
@@ -83,7 +98,12 @@ export function updateSavedGame(
     result: result || games[index].result,
   };
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+  } catch (error) {
+    console.error('Failed to update saved game in localStorage:', error);
+    return null;
+  }
   return games[index];
 }
 
@@ -94,8 +114,13 @@ export function deleteSavedGame(id: string): boolean {
 
   if (filteredGames.length === games.length) return false;
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredGames));
-  return true;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredGames));
+    return true;
+  } catch (error) {
+    console.error('Failed to delete saved game from localStorage:', error);
+    return false;
+  }
 }
 
 // Get a specific saved game by ID

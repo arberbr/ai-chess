@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { Chess } from 'chess.js';
 import { HintState, HintMove, Square, DEFAULT_MAX_HINTS } from '../types/chess';
 import { getLegalMoves } from '../utils/chess';
@@ -28,10 +28,25 @@ export function useHints({
     isRequestingHint: false,
   });
 
+  // Track mounted state to prevent state updates after unmount
+  const isMountedRef = useRef(true);
+  // Track current request to handle race conditions
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const canRequestHint = hintState.hintsUsed < hintState.maxHints && !hintState.isRequestingHint;
 
   const requestHint = useCallback(async (chess: Chess) => {
     if (!canRequestHint) return;
+
+    // Increment request ID to track this specific request
+    const currentRequestId = ++requestIdRef.current;
 
     setHintState(prev => ({
       ...prev,
@@ -44,15 +59,22 @@ export function useHints({
       const legalMoves = getLegalMoves(chess);
 
       if (legalMoves.length === 0) {
-        setHintState(prev => ({
-          ...prev,
-          isRequestingHint: false,
-        }));
+        if (isMountedRef.current && requestIdRef.current === currentRequestId) {
+          setHintState(prev => ({
+            ...prev,
+            isRequestingHint: false,
+          }));
+        }
         return;
       }
 
       // Use 'expert' difficulty for hints to get the best move suggestion
       const response = await getAIMove(apiKey, fen, legalMoves, 'expert');
+
+      // Only update state if still mounted and this is the latest request
+      if (!isMountedRef.current || requestIdRef.current !== currentRequestId) {
+        return;
+      }
 
       // Parse the UCI move to get from/to squares
       const uciMove = response.move;
@@ -69,10 +91,12 @@ export function useHints({
       }));
     } catch (error) {
       console.error('Error getting hint:', error);
-      setHintState(prev => ({
-        ...prev,
-        isRequestingHint: false,
-      }));
+      if (isMountedRef.current && requestIdRef.current === currentRequestId) {
+        setHintState(prev => ({
+          ...prev,
+          isRequestingHint: false,
+        }));
+      }
     }
   }, [apiKey, canRequestHint]);
 

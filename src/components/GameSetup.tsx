@@ -107,203 +107,129 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   const [useStrengthSlider, setUseStrengthSlider] = useState(false);
   const [aiStrength, setAiStrength] = useState(50);
 
-  const handleStartGame = () => {
-    // Only require API key if using OpenRouter
-    const needsApiKey = mode === 'human-vs-ai'
+  // Check if API key is required based on current settings
+  const needsApiKey = (): boolean => {
+    return mode === 'human-vs-ai'
       ? aiEngine === 'openrouter'
       : (whiteEngine === 'openrouter' || blackEngine === 'openrouter');
+  };
 
-    if (needsApiKey && !apiKey.trim()) {
+  // Validate and save API key, returns false if validation fails
+  const validateAndSaveApiKey = (): boolean => {
+    if (needsApiKey() && !apiKey.trim()) {
       alert('Please enter your OpenRouter API key');
-      return;
+      return false;
     }
-
-    // Save API key to localStorage
     if (apiKey.trim()) {
       localStorage.setItem('openrouter_api_key', apiKey);
     }
+    return true;
+  };
 
-    let whitePlayer: PlayerConfig;
-    let blackPlayer: PlayerConfig;
-
-    if (mode === 'human-vs-ai') {
-      const aiPlayerConfig: PlayerConfig = aiEngine === 'stockfish'
-        ? {
-            type: 'ai',
-            engine: 'stockfish',
-            stockfishLevel: stockfishLevel,
-            modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish',
-            personality: aiPersonality
-          }
-        : useStrengthSlider
-          ? {
-              type: 'ai',
-              engine: 'openrouter',
-              strengthLevel: aiStrength,
-              personality: aiPersonality
-            }
-          : {
-              type: 'ai',
-              engine: 'openrouter',
-              difficulty: aiDifficulty,
-              personality: aiPersonality
-            };
-
-      if (humanColor === 'white') {
-        whitePlayer = { type: 'human' };
-        blackPlayer = aiPlayerConfig;
-      } else {
-        whitePlayer = aiPlayerConfig;
-        blackPlayer = { type: 'human' };
-      }
-    } else {
-      // AI vs AI mode
-      if (whiteEngine === 'stockfish') {
-        whitePlayer = {
-          type: 'ai',
-          engine: 'stockfish',
-          stockfishLevel: whiteStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === whiteStockfishLevel)?.name || 'Stockfish',
-          personality: whitePersonality
-        };
-      } else if (useDirectModelSelection) {
-        const whiteModel = AVAILABLE_MODELS.find(m => m.id === whiteAIModel);
-        whitePlayer = {
-          type: 'ai',
-          engine: 'openrouter',
-          model: whiteAIModel,
-          modelName: whiteModel?.name || 'Unknown Model',
-          personality: whitePersonality
-        };
-      } else {
-        whitePlayer = { type: 'ai', engine: 'openrouter', difficulty: whiteAIDifficulty, personality: whitePersonality };
-      }
-
-      if (blackEngine === 'stockfish') {
-        blackPlayer = {
-          type: 'ai',
-          engine: 'stockfish',
-          stockfishLevel: blackStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === blackStockfishLevel)?.name || 'Stockfish',
-          personality: blackPersonality
-        };
-      } else if (useDirectModelSelection) {
-        const blackModel = AVAILABLE_MODELS.find(m => m.id === blackAIModel);
-        blackPlayer = {
-          type: 'ai',
-          engine: 'openrouter',
-          model: blackAIModel,
-          modelName: blackModel?.name || 'Unknown Model',
-          personality: blackPersonality
-        };
-      } else {
-        blackPlayer = { type: 'ai', engine: 'openrouter', difficulty: blackAIDifficulty, personality: blackPersonality };
-      }
+  // Build AI player config for human-vs-ai mode
+  const buildHumanVsAiPlayerConfig = (): PlayerConfig => {
+    if (aiEngine === 'stockfish') {
+      return {
+        type: 'ai',
+        engine: 'stockfish',
+        stockfishLevel: stockfishLevel,
+        modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish',
+        personality: aiPersonality
+      };
     }
+    if (useStrengthSlider) {
+      return {
+        type: 'ai',
+        engine: 'openrouter',
+        strengthLevel: aiStrength,
+        personality: aiPersonality
+      };
+    }
+    return {
+      type: 'ai',
+      engine: 'openrouter',
+      difficulty: aiDifficulty,
+      personality: aiPersonality
+    };
+  };
 
+  // Build AI player config for a specific side in AI-vs-AI mode
+  const buildAiVsAiPlayerConfig = (
+    side: 'white' | 'black'
+  ): PlayerConfig => {
+    const engine = side === 'white' ? whiteEngine : blackEngine;
+    const sfLevel = side === 'white' ? whiteStockfishLevel : blackStockfishLevel;
+    const aiModel = side === 'white' ? whiteAIModel : blackAIModel;
+    const difficulty = side === 'white' ? whiteAIDifficulty : blackAIDifficulty;
+    const personality = side === 'white' ? whitePersonality : blackPersonality;
+
+    if (engine === 'stockfish') {
+      return {
+        type: 'ai',
+        engine: 'stockfish',
+        stockfishLevel: sfLevel,
+        modelName: STOCKFISH_PRESETS.find(p => p.level === sfLevel)?.name || 'Stockfish',
+        personality
+      };
+    }
+    if (useDirectModelSelection) {
+      const model = AVAILABLE_MODELS.find(m => m.id === aiModel);
+      return {
+        type: 'ai',
+        engine: 'openrouter',
+        model: aiModel,
+        modelName: model?.name || 'Unknown Model',
+        personality
+      };
+    }
+    return {
+      type: 'ai',
+      engine: 'openrouter',
+      difficulty,
+      personality
+    };
+  };
+
+  // Build player configurations based on current mode
+  const buildPlayerConfigs = (): { whitePlayer: PlayerConfig; blackPlayer: PlayerConfig } => {
+    if (mode === 'human-vs-ai') {
+      const aiPlayerConfig = buildHumanVsAiPlayerConfig();
+      if (humanColor === 'white') {
+        return { whitePlayer: { type: 'human' }, blackPlayer: aiPlayerConfig };
+      }
+      return { whitePlayer: aiPlayerConfig, blackPlayer: { type: 'human' } };
+    }
+    // AI vs AI mode
+    return {
+      whitePlayer: buildAiVsAiPlayerConfig('white'),
+      blackPlayer: buildAiVsAiPlayerConfig('black')
+    };
+  };
+
+  // Build time control settings
+  const buildTimeControl = () => {
     const timeControlPreset = TIME_CONTROL_PRESETS[timeControlType];
-    const timeControl = {
+    return {
       type: timeControlType,
       initialTimeMs: timeControlPreset.initialTimeMs,
       incrementMs: timeControlPreset.incrementMs,
     };
+  };
+
+  const handleStartGame = () => {
+    if (!validateAndSaveApiKey()) return;
+
+    const { whitePlayer, blackPlayer } = buildPlayerConfigs();
+    const timeControl = buildTimeControl();
 
     onStartGame({ mode, whitePlayer, blackPlayer, timeControl }, apiKey);
   };
 
   const handleStartFromFen = (fen: string) => {
-    // Only require API key if using OpenRouter
-    const needsApiKey = mode === 'human-vs-ai'
-      ? aiEngine === 'openrouter'
-      : (whiteEngine === 'openrouter' || blackEngine === 'openrouter');
+    if (!validateAndSaveApiKey()) return;
 
-    if (needsApiKey && !apiKey.trim()) {
-      alert('Please enter your OpenRouter API key');
-      return;
-    }
-
-    // Save API key to localStorage
-    if (apiKey.trim()) {
-      localStorage.setItem('openrouter_api_key', apiKey);
-    }
-
-    let whitePlayer: PlayerConfig;
-    let blackPlayer: PlayerConfig;
-
-    if (mode === 'human-vs-ai') {
-      const aiPlayerConfig: PlayerConfig = aiEngine === 'stockfish'
-        ? {
-            type: 'ai',
-            engine: 'stockfish',
-            stockfishLevel: stockfishLevel,
-            modelName: STOCKFISH_PRESETS.find(p => p.level === stockfishLevel)?.name || 'Stockfish',
-            personality: aiPersonality
-          }
-        : {
-            type: 'ai',
-            engine: 'openrouter',
-            difficulty: aiDifficulty,
-            personality: aiPersonality
-          };
-
-      if (humanColor === 'white') {
-        whitePlayer = { type: 'human' };
-        blackPlayer = aiPlayerConfig;
-      } else {
-        whitePlayer = aiPlayerConfig;
-        blackPlayer = { type: 'human' };
-      }
-    } else {
-      // AI vs AI mode
-      if (whiteEngine === 'stockfish') {
-        whitePlayer = {
-          type: 'ai',
-          engine: 'stockfish',
-          stockfishLevel: whiteStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === whiteStockfishLevel)?.name || 'Stockfish',
-          personality: whitePersonality
-        };
-      } else if (useDirectModelSelection) {
-        const whiteModel = AVAILABLE_MODELS.find(m => m.id === whiteAIModel);
-        whitePlayer = {
-          type: 'ai',
-          engine: 'openrouter',
-          model: whiteAIModel,
-          modelName: whiteModel?.name || 'Unknown Model',
-          personality: whitePersonality
-        };
-      } else {
-        whitePlayer = { type: 'ai', engine: 'openrouter', difficulty: whiteAIDifficulty, personality: whitePersonality };
-      }
-
-      if (blackEngine === 'stockfish') {
-        blackPlayer = {
-          type: 'ai',
-          engine: 'stockfish',
-          stockfishLevel: blackStockfishLevel,
-          modelName: STOCKFISH_PRESETS.find(p => p.level === blackStockfishLevel)?.name || 'Stockfish',
-          personality: blackPersonality
-        };
-      } else if (useDirectModelSelection) {
-        const blackModel = AVAILABLE_MODELS.find(m => m.id === blackAIModel);
-        blackPlayer = {
-          type: 'ai',
-          engine: 'openrouter',
-          model: blackAIModel,
-          modelName: blackModel?.name || 'Unknown Model',
-          personality: blackPersonality
-        };
-      } else {
-        blackPlayer = { type: 'ai', engine: 'openrouter', difficulty: blackAIDifficulty, personality: blackPersonality };
-      }
-    }
-
-    const timeControlPreset = TIME_CONTROL_PRESETS[timeControlType];
-    const timeControl = {
-      type: timeControlType,
-      initialTimeMs: timeControlPreset.initialTimeMs,
-      incrementMs: timeControlPreset.incrementMs,
-    };
+    const { whitePlayer, blackPlayer } = buildPlayerConfigs();
+    const timeControl = buildTimeControl();
 
     setShowFenImportModal(false);
     onStartGameFromFen({ mode, whitePlayer, blackPlayer, timeControl }, apiKey, fen);

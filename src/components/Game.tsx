@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { Chess } from 'chess.js';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -102,6 +102,25 @@ export const Game: React.FC<GameProps> = ({
   const chessRef = useRef<Chess>(new Chess());
   const gameStartTimeRef = useRef<number>(Date.now());
 
+  // Timeout refs for cleanup to prevent memory leaks
+  const dragMoveTimeoutRef = useRef<number | null>(null);
+  const saveMessageTimeoutRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (dragMoveTimeoutRef.current !== null) {
+        clearTimeout(dragMoveTimeoutRef.current);
+      }
+      if (saveMessageTimeoutRef.current !== null) {
+        clearTimeout(saveMessageTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Sound effects
   const { playSound, playMoveSound } = useSound({ settings: soundSettings });
 
@@ -141,17 +160,26 @@ export const Game: React.FC<GameProps> = ({
     const winner = color === 'w' ? 'Black' : 'White';
     const result = `${winner} wins on time!`;
     setGameResult(result);
-    playSound('gameEnd');
+
+    try {
+      playSound('gameEnd');
+    } catch (error) {
+      console.warn('Failed to play game end sound:', error);
+    }
 
     // Auto-save completed game to history
-    saveCompletedGame(
-      chessRef.current.fen(),
-      chessRef.current.history(),
-      settings,
-      result,
-      lastOpeningNameRef.current,
-      gameStartTimeRef.current
-    );
+    try {
+      saveCompletedGame(
+        chessRef.current.fen(),
+        chessRef.current.history(),
+        settings,
+        result,
+        lastOpeningNameRef.current,
+        gameStartTimeRef.current
+      );
+    } catch (error) {
+      console.error('Failed to save completed game on timeout:', error);
+    }
   }, [playSound, settings]);
 
   // Handle move completion for sound effects
@@ -188,7 +216,11 @@ export const Game: React.FC<GameProps> = ({
 
     // Play appropriate game end sound (checkmate/draw sounds are played via onMoveComplete)
     if (result.includes('resignation') || result.includes('time')) {
-      playSound('gameEnd');
+      try {
+        playSound('gameEnd');
+      } catch (error) {
+        console.warn('Failed to play game end sound:', error);
+      }
     }
 
     // Save game record for AI vs AI games with model selection
@@ -200,32 +232,46 @@ export const Game: React.FC<GameProps> = ({
         gameResult = 'black';
       }
 
-      saveGameRecord({
-        whiteModel: settings.whitePlayer.model,
-        whiteModelName: settings.whitePlayer.modelName || 'Unknown',
-        blackModel: settings.blackPlayer.model,
-        blackModelName: settings.blackPlayer.modelName || 'Unknown',
-        result: gameResult,
-        moves: chessRef.current.history().length,
-      });
-      setStatsRefreshTrigger(prev => prev + 1);
+      try {
+        saveGameRecord({
+          whiteModel: settings.whitePlayer.model,
+          whiteModelName: settings.whitePlayer.modelName || 'Unknown',
+          blackModel: settings.blackPlayer.model,
+          blackModelName: settings.blackPlayer.modelName || 'Unknown',
+          result: gameResult,
+          moves: chessRef.current.history().length,
+        });
+        setStatsRefreshTrigger(prev => prev + 1);
+      } catch (error) {
+        console.error('Failed to save game record:', error);
+      }
     }
 
     // Auto-save completed game to history
-    const completedGame = saveCompletedGame(
-      chessRef.current.fen(),
-      chessRef.current.history(),
-      settings,
-      result,
-      openingName,
-      gameStartTimeRef.current
-    );
+    let completedGame;
+    try {
+      completedGame = saveCompletedGame(
+        chessRef.current.fen(),
+        chessRef.current.history(),
+        settings,
+        result,
+        openingName,
+        gameStartTimeRef.current
+      );
+    } catch (error) {
+      console.error('Failed to save completed game:', error);
+      return; // Can't continue without completed game for achievements/ELO
+    }
 
     // Check for new achievements after game completion
     if (settings.mode === 'human-vs-ai') {
       // Small delay to ensure localStorage is updated
       setTimeout(() => {
-        checkForNewAchievements(completedGame);
+        try {
+          checkForNewAchievements(completedGame);
+        } catch (error) {
+          console.error('Failed to check achievements:', error);
+        }
       }, 100);
 
       // Record ELO rating change for human vs AI games
@@ -241,7 +287,11 @@ export const Game: React.FC<GameProps> = ({
         eloResult = 'loss';
       }
 
-      recordEloResult(eloResult, aiDifficulty, aiEngine, completedGame.id);
+      try {
+        recordEloResult(eloResult, aiDifficulty, aiEngine, completedGame.id);
+      } catch (error) {
+        console.error('Failed to record ELO result:', error);
+      }
     }
   }, [stopClock, playSound, settings, checkForNewAchievements, recordEloResult]);
 
@@ -535,7 +585,16 @@ export const Game: React.FC<GameProps> = ({
     // First select the source square to set up the move
     selectSquare(from);
     // Then execute the move by selecting the destination
-    setTimeout(() => selectSquare(to), 10);
+    // Clear any pending timeout first
+    if (dragMoveTimeoutRef.current !== null) {
+      clearTimeout(dragMoveTimeoutRef.current);
+    }
+    dragMoveTimeoutRef.current = window.setTimeout(() => {
+      if (isMountedRef.current) {
+        selectSquare(to);
+      }
+      dragMoveTimeoutRef.current = null;
+    }, 10);
   }, [selectSquare, hintState.currentHint, clearHint]);
 
   const handleEnterAnalysis = () => {
@@ -587,7 +646,16 @@ export const Game: React.FC<GameProps> = ({
     setSaveGameName('');
 
     // Clear the message after 2 seconds
-    setTimeout(() => setSaveMessage(null), 2000);
+    // Clear any pending timeout first
+    if (saveMessageTimeoutRef.current !== null) {
+      clearTimeout(saveMessageTimeoutRef.current);
+    }
+    saveMessageTimeoutRef.current = window.setTimeout(() => {
+      if (isMountedRef.current) {
+        setSaveMessage(null);
+      }
+      saveMessageTimeoutRef.current = null;
+    }, 2000);
   }, [
     currentSavedGameId,
     gameState.fen,

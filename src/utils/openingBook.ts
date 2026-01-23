@@ -486,6 +486,11 @@ export function getOpeningBookMove(
   const parts = fen.split(' ');
   const fullmoveNumber = parseInt(parts[5] || '1', 10);
 
+  // Validate the parsed number - return null if invalid
+  if (isNaN(fullmoveNumber) || fullmoveNumber < 1) {
+    return null;
+  }
+
   // Each fullmove represents a move by both white and black
   // So move 6 means we're on the 6th move for one side
   if (fullmoveNumber > config.maxMoves) {

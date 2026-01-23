@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { generateMoveCommentary, MoveCommentary } from '@/utils/openrouter';
 
 interface UseMoveCommentaryReturn {
@@ -30,6 +30,22 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
     }
   });
 
+  // Track mounted state to prevent state updates after unmount
+  const isMountedRef = useRef(true);
+  // Use ref to access commentaries without adding to dependency array
+  const commentariesRef = useRef(commentaries);
+
+  useEffect(() => {
+    commentariesRef.current = commentaries;
+  }, [commentaries]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const setEnabled = useCallback((enabled: boolean) => {
     setIsEnabled(enabled);
     try {
@@ -48,8 +64,8 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
       moveIndex: number,
       isWhiteMove: boolean
     ) => {
-      // Skip if already generated or loading
-      const existing = commentaries.get(moveIndex);
+      // Skip if already generated or loading (use ref to avoid stale closure)
+      const existing = commentariesRef.current.get(moveIndex);
       if (existing && !existing.error) {
         return;
       }
@@ -78,6 +94,9 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
           isWhiteMove
         );
 
+        // Only update state if still mounted
+        if (!isMountedRef.current) return;
+
         setCommentaries((prev) => {
           const next = new Map(prev);
           next.set(moveIndex, {
@@ -88,6 +107,9 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
           return next;
         });
       } catch (error) {
+        // Only update state if still mounted
+        if (!isMountedRef.current) return;
+
         setCommentaries((prev) => {
           const next = new Map(prev);
           next.set(moveIndex, {
@@ -100,7 +122,7 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
         });
       }
     },
-    [commentaries]
+    [] // Removed commentaries dependency - using ref instead
   );
 
   const getCommentary = useCallback(

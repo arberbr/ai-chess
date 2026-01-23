@@ -148,6 +148,22 @@ export function useChessGame({
   const isProcessingAIMove = useRef(false);
   const isAnimating = useRef(false);
   const illegalMoveTimeoutRef = useRef<number | null>(null);
+  const drawOfferTimeoutRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  // Cleanup on unmount - clear all timeouts and mark as unmounted
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (illegalMoveTimeoutRef.current) {
+        clearTimeout(illegalMoveTimeoutRef.current);
+      }
+      if (drawOfferTimeoutRef.current) {
+        clearTimeout(drawOfferTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const updateGameState = useCallback(() => {
     // Add current position to history for repetition tracking
@@ -352,10 +368,16 @@ export function useChessGame({
           setError(`Invalid move from AI: ${uciMove}`);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error making AI move');
+        // Only update state if still mounted
+        if (isMountedRef.current) {
+          setError(err instanceof Error ? err.message : 'Error making AI move');
+        }
       } finally {
-        setIsThinking(false);
-        setThinkingPlayer(null);
+        // Only update state if still mounted
+        if (isMountedRef.current) {
+          setIsThinking(false);
+          setThinkingPlayer(null);
+        }
         isProcessingAIMove.current = false;
       }
     },
@@ -495,7 +517,10 @@ export function useChessGame({
 
           // Auto-clear after 3 seconds
           illegalMoveTimeoutRef.current = window.setTimeout(() => {
-            setIllegalMoveInfo(null);
+            if (isMountedRef.current) {
+              setIllegalMoveInfo(null);
+            }
+            illegalMoveTimeoutRef.current = null;
           }, 3000);
 
           if (onIllegalMove) {
@@ -573,18 +598,30 @@ export function useChessGame({
 
   const undoMove = useCallback(() => {
     if (isThinking) return;
+
+    // Pop position history for each undo (don't use updateGameState which pushes)
     chessRef.current.undo();
+    if (positionHistoryRef.current.length > 1) {
+      positionHistoryRef.current.pop();
+    }
+
     // In Human vs AI mode, undo twice to undo both player and AI move
     if (
       settings.mode === 'human-vs-ai' &&
       chessRef.current.history().length > 0
     ) {
       chessRef.current.undo();
+      if (positionHistoryRef.current.length > 1) {
+        positionHistoryRef.current.pop();
+      }
     }
-    updateGameState();
+
+    // Update game state without adding to history
+    const newState = getGameState(chessRef.current, positionHistoryRef.current);
+    setGameState(newState);
     setSelectedSquare(null);
     setLegalMoves([]);
-  }, [isThinking, settings.mode, updateGameState]);
+  }, [isThinking, settings.mode]);
 
   // Resign the game
   const resignGame = useCallback(
@@ -628,9 +665,16 @@ export function useChessGame({
       }
     } else {
       setDrawOfferStatus('declined');
+      // Clear previous timeout if exists
+      if (drawOfferTimeoutRef.current) {
+        clearTimeout(drawOfferTimeoutRef.current);
+      }
       // Auto-clear declined status after a delay
-      setTimeout(() => {
-        setDrawOfferStatus('none');
+      drawOfferTimeoutRef.current = window.setTimeout(() => {
+        if (isMountedRef.current) {
+          setDrawOfferStatus('none');
+        }
+        drawOfferTimeoutRef.current = null;
       }, 3000);
     }
   }, [gameState.isGameOver, gameState.moveHistory.length, isThinking, onGameEnd]);

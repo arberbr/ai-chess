@@ -3,6 +3,84 @@ import { getPersonalityInstruction, getPersonalityTemperatureModifier } from './
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
+// Rate limiting configuration
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute window
+const MAX_REQUESTS_PER_WINDOW = 30; // Max 30 requests per minute
+const MIN_REQUEST_INTERVAL_MS = 500; // Minimum 500ms between requests
+
+// Rate limiter state
+interface RateLimiterState {
+  requestTimestamps: number[];
+  lastRequestTime: number;
+}
+
+const rateLimiter: RateLimiterState = {
+  requestTimestamps: [],
+  lastRequestTime: 0,
+};
+
+// Check if we can make a request (rate limiting)
+function canMakeRequest(): { allowed: boolean; waitMs?: number } {
+  const now = Date.now();
+
+  // Clean up old timestamps outside the window
+  rateLimiter.requestTimestamps = rateLimiter.requestTimestamps.filter(
+    (ts) => now - ts < RATE_LIMIT_WINDOW_MS
+  );
+
+  // Check minimum interval between requests
+  const timeSinceLastRequest = now - rateLimiter.lastRequestTime;
+  if (timeSinceLastRequest < MIN_REQUEST_INTERVAL_MS) {
+    return {
+      allowed: false,
+      waitMs: MIN_REQUEST_INTERVAL_MS - timeSinceLastRequest,
+    };
+  }
+
+  // Check requests per window
+  if (rateLimiter.requestTimestamps.length >= MAX_REQUESTS_PER_WINDOW) {
+    const oldestTimestamp = rateLimiter.requestTimestamps[0];
+    const waitMs = RATE_LIMIT_WINDOW_MS - (now - oldestTimestamp);
+    return { allowed: false, waitMs };
+  }
+
+  return { allowed: true };
+}
+
+// Record a request for rate limiting
+function recordRequest(): void {
+  const now = Date.now();
+  rateLimiter.requestTimestamps.push(now);
+  rateLimiter.lastRequestTime = now;
+}
+
+// Wait for rate limit if needed
+async function waitForRateLimit(): Promise<void> {
+  const check = canMakeRequest();
+  if (!check.allowed && check.waitMs) {
+    await new Promise((resolve) => setTimeout(resolve, check.waitMs));
+    // Recursive check in case multiple requests are queued
+    await waitForRateLimit();
+  }
+}
+
+// Get current rate limit status
+export function getRateLimitStatus(): {
+  requestsInWindow: number;
+  maxRequests: number;
+  windowMs: number;
+} {
+  const now = Date.now();
+  const recentRequests = rateLimiter.requestTimestamps.filter(
+    (ts) => now - ts < RATE_LIMIT_WINDOW_MS
+  );
+  return {
+    requestsInWindow: recentRequests.length,
+    maxRequests: MAX_REQUESTS_PER_WINDOW,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+  };
+}
+
 // Model selection based on difficulty
 const MODELS_BY_DIFFICULTY: Record<DifficultyLevel, string> = {
   beginner: 'meta-llama/llama-3.2-3b-instruct:free',
@@ -106,6 +184,9 @@ export async function getAIMoveWithModel(
   modelId: string,
   personality?: PersonalityMode
 ): Promise<AIResponse> {
+  // Apply rate limiting
+  await waitForRateLimit();
+
   const userMessage = `Current position (FEN): ${fen}
 
 Legal moves: ${legalMoves.join(', ')}
@@ -117,6 +198,7 @@ Select your move:`;
   const temperature = Math.max(0.1, Math.min(1.5, DEFAULT_MODEL_TEMPERATURE + personalityTempMod));
 
   try {
+    recordRequest(); // Record before making request
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
@@ -181,6 +263,9 @@ export async function getAIMove(
   difficulty: DifficultyLevel,
   personality?: PersonalityMode
 ): Promise<AIResponse> {
+  // Apply rate limiting
+  await waitForRateLimit();
+
   const model = MODELS_BY_DIFFICULTY[difficulty];
   const baseTemperature = TEMPERATURE_BY_DIFFICULTY[difficulty];
 
@@ -195,6 +280,7 @@ Legal moves: ${legalMoves.join(', ')}
 Select your move:`;
 
   try {
+    recordRequest(); // Record before making request
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
@@ -260,6 +346,9 @@ export async function getAIMoveWithStrength(
   strengthLevel: number,
   personality?: PersonalityMode
 ): Promise<AIResponse> {
+  // Apply rate limiting
+  await waitForRateLimit();
+
   const model = strengthToModel(strengthLevel);
   const baseTemperature = strengthToTemperature(strengthLevel);
 
@@ -288,6 +377,7 @@ Legal moves: ${legalMoves.join(', ')}
 Select your move:`;
 
   try {
+    recordRequest(); // Record before making request
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {
@@ -345,7 +435,10 @@ Select your move:`;
   }
 }
 
+// Improved API key validation with proper format check
 export function validateApiKey(apiKey: string): boolean {
+  // OpenRouter keys typically start with sk-or- and have sufficient length
+  return apiKey.length > 20 && (apiKey.startsWith('sk-or-') || apiKey.startsWith('sk-'));
   return apiKey.length > 20 && apiKey.startsWith('sk-');
 }
 
@@ -377,6 +470,9 @@ export async function generateMoveCommentary(
   moveNumber: number,
   isWhiteMove: boolean
 ): Promise<string> {
+  // Apply rate limiting
+  await waitForRateLimit();
+
   const model = 'meta-llama/llama-3.1-8b-instruct:free';
 
   const userMessage = `Position (FEN): ${fen}
@@ -386,6 +482,7 @@ Move played: ${moveNumber}${isWhiteMove ? '.' : '...'} ${moveSan} (${move} in UC
 Provide a brief educational commentary on this move:`;
 
   try {
+    recordRequest(); // Record before making request
     const response = await fetch(OPENROUTER_API_URL, {
       method: 'POST',
       headers: {

@@ -7,6 +7,12 @@ import { Chess } from 'chess.js';
  * headers, moves, and final position.
  */
 
+// Security limits to prevent DoS attacks
+const MAX_PGN_SIZE = 5 * 1024 * 1024; // 5MB max input size
+const MAX_GAMES_PER_IMPORT = 100; // Max games to parse
+const MAX_MOVES_PER_GAME = 500; // Max moves per game
+const MAX_NESTING_DEPTH = 20; // Max parentheses nesting for variations
+
 export interface PgnHeader {
   event?: string;
   site?: string;
@@ -52,19 +58,36 @@ function parseHeaderLine(line: string): { key: string; value: string } | null {
 
 // Clean move text by removing comments, variations, and annotations
 function cleanMoveText(moveText: string): string {
-  // Remove comments in braces { ... }
-  let cleaned = moveText.replace(/\{[^}]*\}/g, '');
+  // Remove comments in braces { ... } - use safer approach than regex
+  // to avoid ReDoS with malformed input
+  let cleaned = '';
+  let inBraces = false;
+  for (let i = 0; i < moveText.length; i++) {
+    const char = moveText[i];
+    if (char === '{') {
+      inBraces = true;
+    } else if (char === '}') {
+      inBraces = false;
+    } else if (!inBraces) {
+      cleaned += char;
+    }
+  }
 
   // Remove comments in parentheses (variations) ( ... )
-  // Handle nested parentheses
+  // Handle nested parentheses with depth limit
   let depth = 0;
   let result = '';
   for (let i = 0; i < cleaned.length; i++) {
     const char = cleaned[i];
     if (char === '(') {
       depth++;
+      // Security: limit nesting depth to prevent DoS
+      if (depth > MAX_NESTING_DEPTH) {
+        // Truncate at excessive nesting
+        break;
+      }
     } else if (char === ')') {
-      depth--;
+      depth = Math.max(0, depth - 1); // Prevent negative depth
     } else if (depth === 0) {
       result += char;
     }
@@ -159,7 +182,13 @@ function parseSingleGame(pgnText: string): ParsedPgnGame {
   let error: string | undefined;
   let isValid = true;
 
-  for (let i = 0; i < moves.length; i++) {
+  // Security: limit number of moves to prevent DoS
+  const movesToProcess = Math.min(moves.length, MAX_MOVES_PER_GAME);
+  if (moves.length > MAX_MOVES_PER_GAME) {
+    error = `Game exceeds maximum move limit (${MAX_MOVES_PER_GAME})`;
+  }
+
+  for (let i = 0; i < movesToProcess; i++) {
     try {
       const result = chess.move(moves[i]);
       if (result) {
@@ -230,6 +259,16 @@ function splitIntoGames(pgnText: string): string[] {
  * Parse PGN text containing one or more games
  */
 export function parsePgn(pgnText: string): PgnParseResult {
+  // Security: Check input size to prevent DoS
+  if (pgnText.length > MAX_PGN_SIZE) {
+    return {
+      games: [],
+      totalGames: 0,
+      validGames: 0,
+      errors: [`PGN text exceeds maximum size limit (${MAX_PGN_SIZE / 1024 / 1024}MB)`],
+    };
+  }
+
   const trimmed = pgnText.trim();
 
   if (!trimmed) {
@@ -245,7 +284,13 @@ export function parsePgn(pgnText: string): PgnParseResult {
   const games: ParsedPgnGame[] = [];
   const errors: string[] = [];
 
-  for (let i = 0; i < gameTexts.length; i++) {
+  // Security: Limit number of games to parse
+  const gamesToProcess = Math.min(gameTexts.length, MAX_GAMES_PER_IMPORT);
+  if (gameTexts.length > MAX_GAMES_PER_IMPORT) {
+    errors.push(`PGN contains ${gameTexts.length} games, only processing first ${MAX_GAMES_PER_IMPORT}`);
+  }
+
+  for (let i = 0; i < gamesToProcess; i++) {
     const parsed = parseSingleGame(gameTexts[i]);
     games.push(parsed);
 

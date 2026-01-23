@@ -70,7 +70,22 @@ export function saveCompletedGame(
     games.splice(MAX_COMPLETED_GAMES);
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+  } catch (error) {
+    console.error('Failed to save completed game to localStorage:', error);
+    // If storage is full, try removing oldest games (at the end) and retry
+    if (games.length > 1) {
+      // Keep the newest half of games (they're at the beginning)
+      const keepCount = Math.ceil(games.length / 2);
+      games.length = keepCount;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+      } catch {
+        console.error('Failed to save completed game even after cleanup');
+      }
+    }
+  }
   return newGame;
 }
 
@@ -81,8 +96,13 @@ export function deleteCompletedGame(id: string): boolean {
 
   if (filteredGames.length === games.length) return false;
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredGames));
-  return true;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredGames));
+    return true;
+  } catch (error) {
+    console.error('Failed to delete completed game from localStorage:', error);
+    return false;
+  }
 }
 
 // Get a specific completed game by ID

@@ -12,6 +12,30 @@ import { AchievementBadges } from '@/components/AchievementBadges';
 import { GameSettings, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, SavedGame, CompletedGame } from '@/types/chess';
 import { useBoardTheme } from '@/hooks/useBoardTheme';
 
+// Safe localStorage getter with error handling
+function safeGetFromStorage<T>(key: string, defaultValue: T): T {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      return JSON.parse(saved) as T;
+    }
+  } catch (error) {
+    console.warn(`Failed to read ${key} from localStorage:`, error);
+  }
+  return defaultValue;
+}
+
+// Safe localStorage setter with error handling
+function safeSetToStorage<T>(key: string, value: T): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    console.warn(`Failed to save ${key} to localStorage:`, error);
+    return false;
+  }
+}
+
 type AppState =
   | { view: 'setup' }
   | { view: 'game'; settings: GameSettings; apiKey: string; animationSettings: AnimationSettings; soundSettings: SoundSettings; savedGame?: SavedGame; initialFen?: string }
@@ -32,12 +56,10 @@ const DEFAULT_ANIMATION_SETTINGS: AnimationSettings = {
 function App() {
   const [appState, setAppState] = useState<AppState>({ view: 'setup' });
   const [animationSettings, setAnimationSettings] = useState<AnimationSettings>(() => {
-    const saved = localStorage.getItem('animation_settings');
-    return saved ? JSON.parse(saved) : DEFAULT_ANIMATION_SETTINGS;
+    return safeGetFromStorage('animation_settings', DEFAULT_ANIMATION_SETTINGS);
   });
   const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => {
-    const saved = localStorage.getItem('sound_settings');
-    return saved ? JSON.parse(saved) : DEFAULT_SOUND_SETTINGS;
+    return safeGetFromStorage('sound_settings', DEFAULT_SOUND_SETTINGS);
   });
 
   // Board theme management
@@ -115,7 +137,13 @@ function App() {
   };
 
   const handleLoadSavedGame = (savedGame: SavedGame) => {
-    const apiKey = localStorage.getItem('openrouter_api_key') || '';
+    // API key is stored as plain string, not JSON
+    let apiKey = '';
+    try {
+      apiKey = localStorage.getItem('openrouter_api_key') || '';
+    } catch (error) {
+      console.warn('Failed to read API key from localStorage:', error);
+    }
     setAppState({
       view: 'game',
       settings: savedGame.settings,
@@ -136,12 +164,12 @@ function App() {
 
   const handleAnimationSettingsChange = (newSettings: AnimationSettings) => {
     setAnimationSettings(newSettings);
-    localStorage.setItem('animation_settings', JSON.stringify(newSettings));
+    safeSetToStorage('animation_settings', newSettings);
   };
 
   const handleSoundSettingsChange = (newSettings: SoundSettings) => {
     setSoundSettings(newSettings);
-    localStorage.setItem('sound_settings', JSON.stringify(newSettings));
+    safeSetToStorage('sound_settings', newSettings);
   };
 
   if (appState.view === 'game') {

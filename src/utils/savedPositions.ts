@@ -1,3 +1,5 @@
+import { Chess } from 'chess.js';
+
 export interface SavedPosition {
   id: string;
   name: string;
@@ -6,8 +8,26 @@ export interface SavedPosition {
   timestamp: number;
 }
 
+export interface SavePositionResult {
+  success: boolean;
+  position?: SavedPosition;
+  error?: string;
+}
+
 const STORAGE_KEY = 'ai_chess_saved_positions';
 const MAX_SAVED_POSITIONS = 50;
+
+/**
+ * Validate that a FEN string is valid
+ */
+function isValidFen(fen: string): boolean {
+  try {
+    new Chess(fen);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Get all saved positions
@@ -22,19 +42,29 @@ export function getSavedPositions(): SavedPosition[] {
 }
 
 /**
- * Save a new position
+ * Save a new position with FEN validation
  */
 export function savePosition(
   name: string,
   fen: string,
   description?: string
-): SavedPosition {
+): SavePositionResult {
+  // Validate FEN before saving
+  if (!fen || typeof fen !== 'string') {
+    return { success: false, error: 'FEN string is required' };
+  }
+
+  const trimmedFen = fen.trim();
+  if (!isValidFen(trimmedFen)) {
+    return { success: false, error: 'Invalid FEN string' };
+  }
+
   const positions = getSavedPositions();
 
   const newPosition: SavedPosition = {
     id: crypto.randomUUID(),
     name: name.trim() || 'Custom Position',
-    fen,
+    fen: trimmedFen,
     description: description?.trim(),
     timestamp: Date.now(),
   };
@@ -47,8 +77,13 @@ export function savePosition(
     positions.splice(MAX_SAVED_POSITIONS);
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
-  return newPosition;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
+    return { success: true, position: newPosition };
+  } catch (error) {
+    console.error('Failed to save position to localStorage:', error);
+    return { success: false, error: 'Failed to save to storage' };
+  }
 }
 
 /**
@@ -69,7 +104,12 @@ export function updateSavedPosition(
     timestamp: Date.now(),
   };
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
+  } catch (error) {
+    console.error('Failed to update saved position in localStorage:', error);
+    return null;
+  }
   return positions[index];
 }
 
@@ -82,8 +122,13 @@ export function deleteSavedPosition(id: string): boolean {
 
   if (filteredPositions.length === positions.length) return false;
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredPositions));
-  return true;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredPositions));
+    return true;
+  } catch (error) {
+    console.error('Failed to delete saved position from localStorage:', error);
+    return false;
+  }
 }
 
 /**
