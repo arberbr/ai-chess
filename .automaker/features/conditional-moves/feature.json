@@ -6,9 +6,7 @@
   "status": "backlog",
   "priority": 3,
   "complexity": "moderate",
-  "dependencies": [
-    "move-time-controls"
-  ],
   "createdAt": "2026-01-22T21:11:12.865Z",
-  "updatedAt": "2026-01-22T21:11:12.865Z"
+  "updatedAt": "2026-01-22T21:11:12.865Z",
+  "descriptionHistory": []
 }

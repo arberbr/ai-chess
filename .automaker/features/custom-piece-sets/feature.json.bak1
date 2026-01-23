@@ -1,0 +1,14 @@
+{
+  "id": "custom-piece-sets",
+  "category": "UI",
+  "title": "Uploadable Custom Piece Graphics",
+  "description": "Allow users to upload custom SVG or PNG piece sets for personalized visual experience. Includes validation, preview, and gallery of community-shared piece sets.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "moderate",
+  "dependencies": [
+    "board-themes"
+  ],
+  "createdAt": "2026-01-22T21:11:12.845Z",
+  "updatedAt": "2026-01-22T21:11:12.845Z"
+}

@@ -7,9 +7,9 @@
   "priority": 2,
   "complexity": "complex",
   "dependencies": [
-    "tournament-mode",
-    "multi-model-comparison"
+    "tournament-mode"
   ],
   "createdAt": "2026-01-22T21:11:12.880Z",
-  "updatedAt": "2026-01-22T21:11:12.880Z"
+  "updatedAt": "2026-01-22T21:11:12.880Z",
+  "descriptionHistory": []
 }

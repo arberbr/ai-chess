@@ -257,6 +257,14 @@ The platform needs to use react, typescript, vite, shadcn and openrouter for loa
       <name>Advanced Draw Detection</name>
       <description>Implement automatic detection and claiming of draws by threefold repetition and fifty-move rule, beyond chess.js basic stalemate detection. Notify players when draw conditions are met with option to claim or continue.</description>
     </feature>
+    <feature>
+      <name>Achievement and Badge System</name>
+      <description>Unlock achievements for milestones (first checkmate, 100 games played, win against expert AI, perfect tactical accuracy). Displays badge collection in profile.</description>
+    </feature>
+    <feature>
+      <name>AI Playing Style Personalities</name>
+      <description>Configure AI opponents with distinct playing styles (aggressive, defensive, positional, tactical) that influence move selection beyond pure evaluation. Adds character to AI opponents.</description>
+    </feature>
   </implemented_features>
 
   <additional_requirements>

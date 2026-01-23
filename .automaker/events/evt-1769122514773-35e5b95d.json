@@ -1,0 +1,11 @@
+{
+  "id": "evt-1769122514773-35e5b95d",
+  "trigger": "feature_error",
+  "timestamp": "2026-01-22T22:55:14.773Z",
+  "projectPath": "D:\\_CODE/ai-chess",
+  "projectName": "ai-chess",
+  "featureId": "board-editor",
+  "featureName": "Advanced Position Editor",
+  "error": "Operation was cancelled",
+  "errorType": "cancellation"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "ai-personality-modes",
+  "category": "AI",
+  "title": "AI Playing Style Personalities",
+  "description": "Configure AI opponents with distinct playing styles (aggressive, defensive, positional, tactical) that influence move selection beyond pure evaluation. Adds character to AI opponents.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [],
+  "createdAt": "2026-01-22T21:11:12.850Z",
+  "updatedAt": "2026-01-22T21:11:12.850Z"
+}

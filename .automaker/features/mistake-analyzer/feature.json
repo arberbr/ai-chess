@@ -6,10 +6,7 @@
   "status": "backlog",
   "priority": 2,
   "complexity": "complex",
-  "dependencies": [
-    "position-evaluation",
-    "game-analysis-mode"
-  ],
   "createdAt": "2026-01-22T21:11:12.833Z",
-  "updatedAt": "2026-01-22T21:11:12.833Z"
+  "updatedAt": "2026-01-22T21:11:12.833Z",
+  "descriptionHistory": []
 }

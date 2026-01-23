@@ -1,0 +1,11 @@
+{
+  "id": "evt-1769122482630-558b6c4f",
+  "trigger": "feature_error",
+  "timestamp": "2026-01-22T22:54:42.630Z",
+  "projectPath": "D:\\_CODE/ai-chess",
+  "projectName": "ai-chess",
+  "featureId": "board-editor",
+  "featureName": "Advanced Position Editor",
+  "error": "Claude Code process exited with code 1",
+  "errorType": "execution"
+}

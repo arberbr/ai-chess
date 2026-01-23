@@ -1,0 +1,14 @@
+{
+  "id": "clock-scramble-mode",
+  "category": "Training",
+  "title": "Time Pressure Training Mode",
+  "description": "Special mode focused on playing accurately under time pressure with scrambled time controls. Helps develop time management skills and intuitive decision-making.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "simple",
+  "dependencies": [
+    "move-time-controls"
+  ],
+  "createdAt": "2026-01-22T21:11:12.856Z",
+  "updatedAt": "2026-01-22T21:11:12.856Z"
+}

@@ -47,3 +47,13 @@ usageStats:
 - **Situation:** Test failed because button name regex didn't match actual component text
 - **Root cause:** Copy-paste assumption about button labels; didn't verify against actual GameSetup component
 - **How to avoid:** Exact text matching makes tests more brittle to label changes but catches mismatches earlier
+
+#### [Gotcha] Strict mode selector violations required exact matchers and testId specifications instead of text content (2026-01-22)
+- **Situation:** Playwright tests initially failed with multiple elements matching text like 'of', 'Victory', causing ambiguity
+- **Root cause:** Text selectors match across entire page DOM including hidden/off-screen elements. Exact matchers (exact: true, regex patterns) or testId attributes ensure single match. Page has repeated text patterns.
+- **How to avoid:** testId requires HTML instrumentation but guarantees selector uniqueness. Regex patterns like /achievements unlocked/ are fragile to text changes.
+
+#### [Gotcha] Test data attributes named per color (white-personality-*, black-personality-*) vs generic names in Human vs AI mode (2026-01-22)
+- **Situation:** AI vs AI mode needed to distinguish personalities for two independent players; Human vs AI needed simpler selectors
+- **Root cause:** Mirrors the actual UI implementation; makes selectors unambiguous when two personality sections exist
+- **How to avoid:** Test selectors are more verbose but accurately reflect implementation; easier to test but requires different selector strategies per mode

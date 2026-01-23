@@ -48,3 +48,39 @@ usageStats:
 - **Problem solved:** Need keyboard access to spectator controls without hardcoding in UI component
 - **Why this works:** Keeps SpectatorControls as pure UI component; keyboard handling at container level allows easier remapping and global shortcuts
 - **Trade-offs:** More wiring at Game level but better separation; enables keyboard shortcuts to work even when controls not in focus
+
+### Achievement checking triggered post-game completion rather than real-time during gameplay (2026-01-22)
+- **Context:** System needs to verify when achievements are unlocked without constantly polling or checking conditions during active game state
+- **Why:** Post-game completion avoids performance overhead during gameplay loop and centralizes achievement logic to a single, predictable trigger point. Game component already has natural completion hook.
+- **Rejected:** Real-time checking during gameplay moves or event-driven checking throughout game loop would require distributed condition checks and context passing through game logic layers
+- **Trade-offs:** Simpler, cleaner architecture but achievements are always one game delayed from potential unlock. Cannot detect achievements mid-game.
+- **Breaking if changed:** If achievements need real-time feedback during gameplay (e.g., streak counter updates), entire trigger architecture requires rewrite to event-based system
+
+#### [Pattern] localStorage persistence through dedicated hook (useAchievements) with explicit state shape validation (2026-01-22)
+- **Problem solved:** Achievement data must survive page reloads but game has no backend or database
+- **Why this works:** Encapsulates serialization/deserialization logic in one place, provides type safety through TypeScript, makes it testable independently. Avoids scattered localStorage.getItem/setItem calls throughout components.
+- **Trade-offs:** Adds hook layer but provides single source of truth for state shape. If localStorage quota exceeded or fails, errors centralized to one location.
+
+#### [Pattern] Category-based achievement organization (Victory, Games, Skill, Challenge, Streak, Special) with client-side filtering (2026-01-22)
+- **Problem solved:** 35 achievements need organization but no backend categorization system exists
+- **Why this works:** Categories provide UX structure without backend requirements. Client-side filtering by category and tier keeps all logic in React state, no API calls needed. Data is static and shipped with app.
+- **Trade-offs:** Adding new category requires code change, not data update. But categories are discoverable and performant for small sets.
+
+### Achievement conditions evaluated through static utility function (checkAchievementUnlock) rather than declarative condition DSL (2026-01-22)
+- **Context:** 35 achievements each with unique unlock conditions (move counts, opponent types, difficulty levels, streaks)
+- **Why:** Static function approach handles complex conditional logic (opponent === 'stockfish-8' AND result === 'win') without inventing DSL. TypeScript enables type-safe condition parameters passed from Game state.
+- **Rejected:** Declarative condition DSL (e.g., {type: 'win', opponent: 'stockfish-8', minElo: 2000}) would require DSL interpreter and would be harder to debug
+- **Trade-offs:** Function approach is verbose but readable. Adding new condition type requires new function parameter, forcing explicit contract definition.
+- **Breaking if changed:** If conditions become extremely complex (nested conditionals, time-based state), function approach becomes hard to maintain - would need DSL or state machine
+
+### Personality modes implemented as orthogonal system affecting AI prompts and temperature, not as separate engine implementations (2026-01-22)
+- **Context:** Could have created separate AI engines per personality or modified engine parameters directly
+- **Why:** Leverages LLM flexibility through prompt engineering and temperature adjustment; maintains single code path for all personalities; easier to add new personalities without infrastructure changes
+- **Rejected:** Separate engine implementations (too complex), direct engine parameter modification (Stockfish doesn't support personality-driven play)
+- **Trade-offs:** Simpler implementation but personality effects are prompt-dependent (LLM quality); easier to experiment but less direct control over play style
+- **Breaking if changed:** Removing temperature modifiers would flatten personality distinctions; removing personality from prompt would eliminate aggressive/defensive guidance
+
+#### [Pattern] Configuration-driven personality metadata (PERSONALITY_MODES array with name, description, icon) instead of hardcoded throughout (2026-01-22)
+- **Problem solved:** Could hardcode personality names and descriptions where used
+- **Why this works:** Single source of truth for personality definitions; enables dynamic UI generation; trivial to add new personality without touching UI code
+- **Trade-offs:** Extra configuration file/array but gains extensibility; easier to add features like personality difficulty scaling

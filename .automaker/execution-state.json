@@ -1,12 +1,11 @@
 {
   "version": 1,
-  "autoLoopWasRunning": true,
+  "autoLoopWasRunning": false,
   "maxConcurrency": 1,
   "projectPath": "D:\\_CODE/ai-chess",
   "branchName": null,
   "runningFeatureIds": [
-    "fen-position-import",
-    "spectator-controls"
+    "board-editor"
   ],
-  "savedAt": "2026-01-22T20:50:08.163Z"
+  "savedAt": "2026-01-22T22:55:08.796Z"
 }

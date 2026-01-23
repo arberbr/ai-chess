@@ -6,9 +6,8 @@
   "status": "backlog",
   "priority": 2,
   "complexity": "moderate",
-  "dependencies": [
-    "fen-position-import"
-  ],
   "createdAt": "2026-01-22T21:11:12.853Z",
-  "updatedAt": "2026-01-22T21:11:12.853Z"
+  "updatedAt": "2026-01-22T22:56:26.080Z",
+  "descriptionHistory": [],
+  "startedAt": "2026-01-22T22:56:17.813Z"
 }

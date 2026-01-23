@@ -29,3 +29,17 @@ usageStats:
 - **Rejected:** Showing controls in all modes but disabling them in human mode
 - **Trade-offs:** Cleaner UI (no greyed-out controls) but requires game mode awareness in UI component
 - **Breaking if changed:** If controls were always rendered, UX would show disabled buttons confusing users about feature availability
+
+### Personality passed through useChessGame hook to OpenRouter, not stored as game state persistently (2026-01-22)
+- **Context:** Could store personality in game state, Redux, or pass transiently through move generation
+- **Why:** Personality is primarily a move generation concern, not a game history concern; transient passing reduces state coupling; allows personality changes between moves without game reset
+- **Rejected:** Storing in game state (creates unnecessary persistence); making it immutable at game start (prevents mid-game strategy shifts)
+- **Trade-offs:** Simpler to change mid-game but personality selection is less 'locked in'; less data to serialize if adding game save feature
+- **Breaking if changed:** If personality needs to be game-historically tracked (for replay/analysis), would require refactoring to include in move history
+
+### Temperature modifier applied per personality type rather than storing explicit temperature value (2026-01-22)
+- **Context:** Could store fixed temperature per personality or use personality name as key into temperature map
+- **Why:** Temperature modifiers in personality.ts act as documentation of why each personality behaves differently; centralizes the reasoning; easier to adjust relative to base temperature
+- **Rejected:** Storing absolute temperatures (harder to reason about; requires base temperature knowledge at call site)
+- **Trade-offs:** Base temperature change requires understanding that modifiers apply to it; more maintainable than absolute values
+- **Breaking if changed:** Removing or changing temperature modifiers removes the primary behavioral distinction between personalities at the LLM level
