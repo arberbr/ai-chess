@@ -1,4 +1,10 @@
 import { Chess } from 'chess.js';
+import {
+  getArrayFromStorage,
+  setToStorage,
+  removeFromStorage,
+  formatRelativeTimestamp,
+} from './storageUtils';
 
 export interface SavedPosition {
   id: string;
@@ -8,11 +14,10 @@ export interface SavedPosition {
   timestamp: number;
 }
 
-export interface SavePositionResult {
-  success: boolean;
-  position?: SavedPosition;
-  error?: string;
-}
+// Discriminated union that makes illegal states unrepresentable
+export type SavePositionResult =
+  | { success: true; position: SavedPosition }
+  | { success: false; error: string };
 
 const STORAGE_KEY = 'ai_chess_saved_positions';
 const MAX_SAVED_POSITIONS = 50;
@@ -33,12 +38,7 @@ function isValidFen(fen: string): boolean {
  * Get all saved positions
  */
 export function getSavedPositions(): SavedPosition[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
+  return getArrayFromStorage<SavedPosition>(STORAGE_KEY);
 }
 
 /**
@@ -77,11 +77,10 @@ export function savePosition(
     positions.splice(MAX_SAVED_POSITIONS);
   }
 
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
+  const success = setToStorage(STORAGE_KEY, positions);
+  if (success) {
     return { success: true, position: newPosition };
-  } catch (error) {
-    console.error('Failed to save position to localStorage:', error);
+  } else {
     return { success: false, error: 'Failed to save to storage' };
   }
 }
@@ -104,13 +103,8 @@ export function updateSavedPosition(
     timestamp: Date.now(),
   };
 
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
-  } catch (error) {
-    console.error('Failed to update saved position in localStorage:', error);
-    return null;
-  }
-  return positions[index];
+  const success = setToStorage(STORAGE_KEY, positions);
+  return success ? positions[index] : null;
 }
 
 /**
@@ -122,13 +116,7 @@ export function deleteSavedPosition(id: string): boolean {
 
   if (filteredPositions.length === positions.length) return false;
 
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredPositions));
-    return true;
-  } catch (error) {
-    console.error('Failed to delete saved position from localStorage:', error);
-    return false;
-  }
+  return setToStorage(STORAGE_KEY, filteredPositions);
 }
 
 /**
@@ -143,7 +131,7 @@ export function getSavedPositionById(id: string): SavedPosition | null {
  * Clear all saved positions
  */
 export function clearAllSavedPositions(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  removeFromStorage(STORAGE_KEY);
 }
 
 /**
@@ -155,29 +143,6 @@ export function findPositionByFen(fen: string): SavedPosition | null {
 }
 
 /**
- * Format timestamp for display
+ * Format timestamp for display (re-exported for backward compatibility)
  */
-export function formatTimestamp(timestamp: number): string {
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diffMs = now.getTime() - timestamp;
-  const diffHours = diffMs / (1000 * 60 * 60);
-  const diffDays = diffMs / (1000 * 60 * 60 * 24);
-
-  if (diffHours < 1) {
-    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-    return diffMinutes <= 1 ? 'Just now' : `${diffMinutes} minutes ago`;
-  } else if (diffHours < 24) {
-    const hours = Math.floor(diffHours);
-    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  } else if (diffDays < 7) {
-    const days = Math.floor(diffDays);
-    return `${days} day${days > 1 ? 's' : ''} ago`;
-  } else {
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-    });
-  }
-}
+export const formatTimestamp = formatRelativeTimestamp;

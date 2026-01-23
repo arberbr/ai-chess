@@ -60,6 +60,7 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
   const [saveNameInput, setSaveNameInput] = useState('');
   const [showSaveForm, setShowSaveForm] = useState(false);
   const [copiedFen, setCopiedFen] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Load saved positions on mount and when modal opens
   useEffect(() => {
@@ -76,6 +77,7 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
       setShowSaveForm(false);
       setPresetSearch('');
       setCopiedFen(false);
+      setSaveError(null);
     }
   }, [isOpen]);
 
@@ -103,16 +105,21 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
     try {
       const text = await navigator.clipboard.readText();
       setFenInput(text.trim());
-    } catch {
-      // Clipboard access denied or not available
+    } catch (error) {
+      // Clipboard access denied or not available - log for debugging
+      console.warn('Clipboard paste failed:', error);
     }
   };
 
   const handleCopyFen = async () => {
     if (validation.normalizedFen) {
-      await navigator.clipboard.writeText(validation.normalizedFen);
-      setCopiedFen(true);
-      setTimeout(() => setCopiedFen(false), 2000);
+      try {
+        await navigator.clipboard.writeText(validation.normalizedFen);
+        setCopiedFen(true);
+        setTimeout(() => setCopiedFen(false), 2000);
+      } catch (error) {
+        console.warn('Clipboard copy failed:', error);
+      }
     }
   };
 
@@ -130,9 +137,11 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
       setSavedPositions(getSavedPositions());
       setSaveNameInput('');
       setShowSaveForm(false);
+      setSaveError(null);
     } else {
       // Position already validated, so this is likely a storage error
       console.error('Failed to save position:', result.error);
+      setSaveError(result.error);
     }
   };
 
@@ -319,7 +328,10 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
                   <div className="flex gap-2">
                     <Input
                       value={saveNameInput}
-                      onChange={(e) => setSaveNameInput(e.target.value)}
+                      onChange={(e) => {
+                        setSaveNameInput(e.target.value);
+                        setSaveError(null); // Clear error when user types
+                      }}
                       placeholder="Position name"
                       className="flex-1"
                       data-testid="save-position-name-input"
@@ -330,11 +342,19 @@ export const FenImportModal: React.FC<FenImportModalProps> = ({
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => setShowSaveForm(false)}
+                      onClick={() => {
+                        setShowSaveForm(false);
+                        setSaveError(null);
+                      }}
                     >
                       <X className="w-4 h-4" />
                     </Button>
                   </div>
+                  {saveError && (
+                    <div className="text-sm text-red-500" role="alert">
+                      {saveError}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

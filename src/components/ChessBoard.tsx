@@ -240,6 +240,9 @@ const ChessSquare = memo<SquareProps>(({
   );
 });
 
+// Add displayName for better debugging in React DevTools
+ChessSquare.displayName = 'ChessSquare';
+
 // Helper to convert square notation to grid position
 const squareToPosition = (square: Square, flipped: boolean): { row: number; col: number } => {
   const file = square[0];

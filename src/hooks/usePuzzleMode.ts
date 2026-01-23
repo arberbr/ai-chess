@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Chess } from 'chess.js';
 import {
   Puzzle,
@@ -9,6 +9,7 @@ import {
 } from '@/types/puzzles';
 import { Square, PieceType } from '@/types/chess';
 import { makeMove, isPromotion, getPieceAt, getLegalMovesForSquare } from '@/utils/chess';
+import { useCleanupTimeouts } from './useCleanupTimeouts';
 
 export interface UsePuzzleModeReturn {
   solverState: PuzzleSolverState | null;
@@ -27,20 +28,9 @@ export interface UsePuzzleModeReturn {
 export function usePuzzleMode(): UsePuzzleModeReturn {
   const [solverState, setSolverState] = useState<PuzzleSolverState | null>(null);
   const chessRef = useRef<Chess | null>(null);
-  const opponentMoveTimeoutRef = useRef<number | null>(null);
-  const isMountedRef = useRef(true);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      if (opponentMoveTimeoutRef.current !== null) {
-        clearTimeout(opponentMoveTimeoutRef.current);
-        opponentMoveTimeoutRef.current = null;
-      }
-    };
-  }, []);
+  // Centralized timeout management for cleanup
+  const { isMounted, setTrackedTimeout, clearTrackedTimeout } = useCleanupTimeouts();
 
   // Start a new puzzle
   const startPuzzle = useCallback((puzzle: Puzzle) => {
@@ -148,14 +138,9 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
 
         if (opponentResponse) {
           // Make opponent's move after delay
-          // Clear any existing timeout first
-          if (opponentMoveTimeoutRef.current !== null) {
-            clearTimeout(opponentMoveTimeoutRef.current);
-          }
-
-          opponentMoveTimeoutRef.current = window.setTimeout(() => {
+          setTrackedTimeout('opponentMove', () => {
             // Check if still mounted before updating state
-            if (!isMountedRef.current || !chessRef.current) return;
+            if (!isMounted() || !chessRef.current) return;
 
             makeMove(chessRef.current, opponentResponse.from, opponentResponse.to, opponentResponse.promotion);
             const opponentNotation = chessRef.current.history().slice(-1)[0];
@@ -174,8 +159,6 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
                 feedbackType: 'success',
               };
             });
-
-            opponentMoveTimeoutRef.current = null;
           }, 500);
 
           setSolverState(prev => prev ? {
@@ -210,7 +193,7 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
       } : null);
       return false;
     }
-  }, [solverState, isMoveCorrect]);
+  }, [solverState, isMoveCorrect, setTrackedTimeout, isMounted]);
 
   // Request a hint
   const requestHint = useCallback((): string | null => {
@@ -261,10 +244,7 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
     if (!solverState) return;
 
     // Clear any pending opponent move timeout
-    if (opponentMoveTimeoutRef.current !== null) {
-      clearTimeout(opponentMoveTimeoutRef.current);
-      opponentMoveTimeoutRef.current = null;
-    }
+    clearTrackedTimeout('opponentMove');
 
     const chess = new Chess(solverState.puzzle.initialFen);
     chessRef.current = chess;
@@ -283,17 +263,14 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
       feedbackMessage: solverState.puzzle.description,
       feedbackType: 'hint',
     });
-  }, [solverState]);
+  }, [solverState, clearTrackedTimeout]);
 
   // Exit the puzzle and return the attempt data
   const exitPuzzle = useCallback((): PuzzleAttempt | null => {
     if (!solverState) return null;
 
     // Clear any pending opponent move timeout
-    if (opponentMoveTimeoutRef.current !== null) {
-      clearTimeout(opponentMoveTimeoutRef.current);
-      opponentMoveTimeoutRef.current = null;
-    }
+    clearTrackedTimeout('opponentMove');
 
     const attempt: PuzzleAttempt = {
       puzzleId: solverState.puzzle.id,
@@ -309,7 +286,7 @@ export function usePuzzleMode(): UsePuzzleModeReturn {
     chessRef.current = null;
 
     return attempt;
-  }, [solverState]);
+  }, [solverState, clearTrackedTimeout]);
 
   // Get legal moves for a square
   const getLegalMoves = useCallback((square: Square): Square[] => {

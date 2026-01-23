@@ -1,5 +1,6 @@
 import { CompletedGame, GameSettings, DifficultyLevel, StockfishLevel } from '../types/chess';
 import { getCompletedGames } from './completedGames';
+import { getFromStorage, setToStorage, removeFromStorage } from './storageUtils';
 
 const STATS_STORAGE_KEY = 'ai_chess_player_stats';
 
@@ -326,23 +327,19 @@ export function calculatePlayerStatistics(): PlayerStatistics {
 
 // Get cached stats or recalculate
 export function getPlayerStatistics(): PlayerStatistics {
-  try {
-    const stored = localStorage.getItem(STATS_STORAGE_KEY);
-    if (stored) {
-      const cached = JSON.parse(stored) as PlayerStatistics;
-      // Check if cache is still valid (recalculate if games changed)
-      const games = getCompletedGames();
-      const humanGames = games.filter(g => g.settings.mode === 'human-vs-ai');
-      if (cached.totalGames === humanGames.length && humanGames.length > 0) {
-        // Check if newest game is included
-        const newestGame = humanGames[0];
-        if (newestGame && cached.lastUpdated >= newestGame.timestamp) {
-          return cached;
-        }
+  const cached = getFromStorage<PlayerStatistics | null>(STATS_STORAGE_KEY, null);
+
+  if (cached) {
+    // Check if cache is still valid (recalculate if games changed)
+    const games = getCompletedGames();
+    const humanGames = games.filter(g => g.settings.mode === 'human-vs-ai');
+    if (cached.totalGames === humanGames.length && humanGames.length > 0) {
+      // Check if newest game is included
+      const newestGame = humanGames[0];
+      if (newestGame && cached.lastUpdated >= newestGame.timestamp) {
+        return cached;
       }
     }
-  } catch {
-    // Ignore parse errors
   }
 
   // Recalculate and cache
@@ -353,16 +350,12 @@ export function getPlayerStatistics(): PlayerStatistics {
 
 // Save statistics to localStorage
 export function savePlayerStatistics(stats: PlayerStatistics): void {
-  try {
-    localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
-  } catch {
-    // Ignore storage errors
-  }
+  setToStorage(STATS_STORAGE_KEY, stats);
 }
 
 // Clear cached statistics (force recalculation)
 export function clearStatisticsCache(): void {
-  localStorage.removeItem(STATS_STORAGE_KEY);
+  removeFromStorage(STATS_STORAGE_KEY);
 }
 
 // Format duration for display

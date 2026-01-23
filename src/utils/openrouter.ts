@@ -54,13 +54,16 @@ function recordRequest(): void {
   rateLimiter.lastRequestTime = now;
 }
 
-// Wait for rate limit if needed
-async function waitForRateLimit(): Promise<void> {
+// Wait for rate limit if needed (with recursion limit to prevent infinite loops)
+async function waitForRateLimit(maxRetries: number = 10): Promise<void> {
   const check = canMakeRequest();
   if (!check.allowed && check.waitMs) {
+    if (maxRetries <= 0) {
+      throw new Error('Rate limit wait timeout: too many retry attempts');
+    }
     await new Promise((resolve) => setTimeout(resolve, check.waitMs));
     // Recursive check in case multiple requests are queued
-    await waitForRateLimit();
+    await waitForRateLimit(maxRetries - 1);
   }
 }
 
@@ -439,7 +442,6 @@ Select your move:`;
 export function validateApiKey(apiKey: string): boolean {
   // OpenRouter keys typically start with sk-or- and have sufficient length
   return apiKey.length > 20 && (apiKey.startsWith('sk-or-') || apiKey.startsWith('sk-'));
-  return apiKey.length > 20 && apiKey.startsWith('sk-');
 }
 
 // Move Commentary System

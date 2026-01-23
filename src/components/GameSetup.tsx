@@ -9,6 +9,8 @@ import { Bot, User, Eye, EyeOff, ExternalLink, Clock, Volume2, VolumeX, Cpu, Gra
 import { ThemeCustomizerCompact } from '@/components/ThemeCustomizer';
 import { FenImportModal } from '@/components/FenImportModal';
 import { PgnImportModal } from '@/components/PgnImportModal';
+import { AiPlayerConfig } from '@/components/AiPlayerConfig';
+import { SettingsSection } from '@/components/ui/SettingsSection';
 import { getStrengthLabel } from '@/utils/openrouter';
 
 interface GameSetupProps {
@@ -262,10 +264,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
 
         <CardContent className="space-y-5 pt-2">
           {/* API Key Input */}
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              API Key
-            </label>
+          <SettingsSection label="API Key">
             <div className="relative">
               <Input
                 type={showApiKey ? 'text' : 'password'}
@@ -293,13 +292,10 @@ export const GameSetup: React.FC<GameSetupProps> = ({
             >
               Get API Key <ExternalLink className="w-3 h-3" />
             </a>
-          </div>
+          </SettingsSection>
 
           {/* Game Mode Selection */}
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Game Mode
-            </label>
+          <SettingsSection label="Game Mode">
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant={mode === 'human-vs-ai' ? 'default' : 'outline'}
@@ -335,16 +331,13 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                 <span className="text-xs font-medium">AI vs AI</span>
               </Button>
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Human vs AI Settings */}
           {mode === 'human-vs-ai' && (
             <div className="space-y-4 animate-fade-in">
               {/* Color Selection */}
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Play As
-                </label>
+              <SettingsSection label="Play As">
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant={humanColor === 'white' ? 'default' : 'outline'}
@@ -369,13 +362,10 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                     <span className="text-lg mr-1.5">♚</span> Black
                   </Button>
                 </div>
-              </div>
+              </SettingsSection>
 
               {/* AI Engine Selection */}
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  AI Engine
-                </label>
+              <SettingsSection label="AI Engine">
                 <div className="grid grid-cols-2 gap-2">
                   {ENGINE_OPTIONS.map((engine) => (
                     <Button
@@ -400,7 +390,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                     </Button>
                   ))}
                 </div>
-              </div>
+              </SettingsSection>
 
               {/* AI Difficulty - Show based on engine type */}
               {aiEngine === 'openrouter' ? (
@@ -458,10 +448,10 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Stockfish Strength
-                  </label>
+                <SettingsSection
+                  label="Stockfish Strength"
+                  description="Stockfish is a world-class chess engine. No API key required!"
+                >
                   <Select
                     value={stockfishLevel}
                     onChange={(e) => setStockfishLevel(e.target.value as StockfishLevel)}
@@ -474,41 +464,35 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                       </option>
                     ))}
                   </Select>
-                  <p className="text-xs text-muted-foreground">
-                    Stockfish is a world-class chess engine. No API key required!
-                  </p>
-                </div>
+                </SettingsSection>
               )}
 
               {/* AI Personality */}
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  AI Playing Style
-                </label>
+              <SettingsSection
+                label="AI Playing Style"
+                description={PERSONALITY_MODES.find(m => m.id === aiPersonality)?.description}
+              >
                 <div className="grid grid-cols-5 gap-1">
-                  {PERSONALITY_MODES.map((mode) => (
+                  {PERSONALITY_MODES.map((personalityMode) => (
                     <Button
-                      key={mode.id}
-                      variant={aiPersonality === mode.id ? 'default' : 'outline'}
-                      onClick={() => setAiPersonality(mode.id)}
+                      key={personalityMode.id}
+                      variant={aiPersonality === personalityMode.id ? 'default' : 'outline'}
+                      onClick={() => setAiPersonality(personalityMode.id)}
                       size="sm"
                       className={`h-auto py-2 flex flex-col gap-0.5 rounded-lg transition-all ${
-                        aiPersonality === mode.id
+                        aiPersonality === personalityMode.id
                           ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
                           : 'border-border bg-card hover:bg-muted text-foreground'
                       }`}
-                      title={mode.description}
-                      data-testid={`personality-${mode.id}`}
+                      title={personalityMode.description}
+                      data-testid={`personality-${personalityMode.id}`}
                     >
-                      <span className="text-base">{mode.icon}</span>
-                      <span className="text-[10px] font-medium">{mode.name}</span>
+                      <span className="text-base">{personalityMode.icon}</span>
+                      <span className="text-[10px] font-medium">{personalityMode.name}</span>
                     </Button>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {PERSONALITY_MODES.find(m => m.id === aiPersonality)?.description}
-                </p>
-              </div>
+              </SettingsSection>
             </div>
           )}
 
@@ -516,181 +500,40 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           {mode === 'ai-vs-ai' && (
             <div className="space-y-3 animate-fade-in">
               {/* White AI Configuration */}
-              <div className="space-y-2">
-                <Badge variant="outline" className="bg-white/10 border-white/20 text-foreground text-xs">
-                  ♔ White AI
-                </Badge>
-                <div className="grid grid-cols-2 gap-2">
-                  {ENGINE_OPTIONS.map((engine) => (
-                    <Button
-                      key={engine.value}
-                      variant={whiteEngine === engine.value ? 'default' : 'outline'}
-                      onClick={() => setWhiteEngine(engine.value)}
-                      size="sm"
-                      className={`h-auto py-1.5 flex items-center gap-1 rounded-lg transition-all text-xs ${
-                        whiteEngine === engine.value
-                          ? 'bg-primary text-primary-foreground'
-                          : 'border-border bg-card hover:bg-muted text-foreground'
-                      }`}
-                      data-testid={`white-engine-${engine.value}`}
-                    >
-                      {engine.icon}
-                      {engine.label}
-                    </Button>
-                  ))}
-                </div>
-                {whiteEngine === 'stockfish' ? (
-                  <Select
-                    value={whiteStockfishLevel}
-                    onChange={(e) => setWhiteStockfishLevel(e.target.value as StockfishLevel)}
-                    className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
-                    data-testid="white-stockfish-level"
-                  >
-                    {STOCKFISH_PRESETS.map((preset) => (
-                      <option key={preset.level} value={preset.level}>
-                        {preset.name}
-                      </option>
-                    ))}
-                  </Select>
-                ) : useDirectModelSelection ? (
-                  <Select
-                    value={whiteAIModel}
-                    onChange={(e) => setWhiteAIModel(e.target.value)}
-                    className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
-                    data-testid="white-model-select"
-                  >
-                    {AVAILABLE_MODELS.map((model) => (
-                      <option key={model.id} value={model.id}>
-                        {model.name}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <Select
-                    value={whiteAIDifficulty}
-                    onChange={(e) => setWhiteAIDifficulty(e.target.value as DifficultyLevel)}
-                    className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
-                  >
-                    {DIFFICULTY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-                {/* White AI Personality */}
-                <div className="flex items-center gap-1 flex-wrap">
-                  {PERSONALITY_MODES.map((mode) => (
-                    <Button
-                      key={mode.id}
-                      variant={whitePersonality === mode.id ? 'default' : 'outline'}
-                      onClick={() => setWhitePersonality(mode.id)}
-                      size="sm"
-                      className={`h-7 px-2 flex items-center gap-1 rounded transition-all text-xs ${
-                        whitePersonality === mode.id
-                          ? 'bg-primary text-primary-foreground'
-                          : 'border-border bg-card hover:bg-muted text-foreground'
-                      }`}
-                      title={mode.description}
-                      data-testid={`white-personality-${mode.id}`}
-                    >
-                      <span>{mode.icon}</span>
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <AiPlayerConfig
+                side="white"
+                engine={whiteEngine}
+                onEngineChange={setWhiteEngine}
+                stockfishLevel={whiteStockfishLevel}
+                onStockfishLevelChange={setWhiteStockfishLevel}
+                modelId={whiteAIModel}
+                onModelChange={setWhiteAIModel}
+                difficulty={whiteAIDifficulty}
+                onDifficultyChange={setWhiteAIDifficulty}
+                personality={whitePersonality}
+                onPersonalityChange={setWhitePersonality}
+                useDirectModelSelection={useDirectModelSelection}
+              />
 
               {/* Black AI Configuration */}
-              <div className="space-y-2">
-                <Badge variant="outline" className="bg-black/20 border-white/10 text-foreground text-xs">
-                  ♚ Black AI
-                </Badge>
-                <div className="grid grid-cols-2 gap-2">
-                  {ENGINE_OPTIONS.map((engine) => (
-                    <Button
-                      key={engine.value}
-                      variant={blackEngine === engine.value ? 'default' : 'outline'}
-                      onClick={() => setBlackEngine(engine.value)}
-                      size="sm"
-                      className={`h-auto py-1.5 flex items-center gap-1 rounded-lg transition-all text-xs ${
-                        blackEngine === engine.value
-                          ? 'bg-primary text-primary-foreground'
-                          : 'border-border bg-card hover:bg-muted text-foreground'
-                      }`}
-                      data-testid={`black-engine-${engine.value}`}
-                    >
-                      {engine.icon}
-                      {engine.label}
-                    </Button>
-                  ))}
-                </div>
-                {blackEngine === 'stockfish' ? (
-                  <Select
-                    value={blackStockfishLevel}
-                    onChange={(e) => setBlackStockfishLevel(e.target.value as StockfishLevel)}
-                    className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
-                    data-testid="black-stockfish-level"
-                  >
-                    {STOCKFISH_PRESETS.map((preset) => (
-                      <option key={preset.level} value={preset.level}>
-                        {preset.name}
-                      </option>
-                    ))}
-                  </Select>
-                ) : useDirectModelSelection ? (
-                  <Select
-                    value={blackAIModel}
-                    onChange={(e) => setBlackAIModel(e.target.value)}
-                    className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
-                    data-testid="black-model-select"
-                  >
-                    {AVAILABLE_MODELS.map((model) => (
-                      <option key={model.id} value={model.id}>
-                        {model.name}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <Select
-                    value={blackAIDifficulty}
-                    onChange={(e) => setBlackAIDifficulty(e.target.value as DifficultyLevel)}
-                    className="bg-input border-border text-foreground h-9 rounded-lg text-sm"
-                  >
-                    {DIFFICULTY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-                {/* Black AI Personality */}
-                <div className="flex items-center gap-1 flex-wrap">
-                  {PERSONALITY_MODES.map((mode) => (
-                    <Button
-                      key={mode.id}
-                      variant={blackPersonality === mode.id ? 'default' : 'outline'}
-                      onClick={() => setBlackPersonality(mode.id)}
-                      size="sm"
-                      className={`h-7 px-2 flex items-center gap-1 rounded transition-all text-xs ${
-                        blackPersonality === mode.id
-                          ? 'bg-primary text-primary-foreground'
-                          : 'border-border bg-card hover:bg-muted text-foreground'
-                      }`}
-                      title={mode.description}
-                      data-testid={`black-personality-${mode.id}`}
-                    >
-                      <span>{mode.icon}</span>
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <AiPlayerConfig
+                side="black"
+                engine={blackEngine}
+                onEngineChange={setBlackEngine}
+                stockfishLevel={blackStockfishLevel}
+                onStockfishLevelChange={setBlackStockfishLevel}
+                modelId={blackAIModel}
+                onModelChange={setBlackAIModel}
+                difficulty={blackAIDifficulty}
+                onDifficultyChange={setBlackAIDifficulty}
+                personality={blackPersonality}
+                onPersonalityChange={setBlackPersonality}
+                useDirectModelSelection={useDirectModelSelection}
+              />
 
               {/* LLM Selection Mode Toggle - only show if at least one uses OpenRouter */}
               {(whiteEngine === 'openrouter' || blackEngine === 'openrouter') && (
-                <div className="space-y-2 pt-2 border-t border-border/50">
-                  <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    LLM Selection Mode
-                  </label>
+                <SettingsSection label="LLM Selection Mode" className="pt-2 border-t border-border/50">
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       variant={useDirectModelSelection ? 'default' : 'outline'}
@@ -725,7 +568,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                       </span>
                     </Button>
                   </div>
-                </div>
+                </SettingsSection>
               )}
 
               {/* Note about Stockfish */}

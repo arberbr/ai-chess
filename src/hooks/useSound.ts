@@ -118,6 +118,18 @@ export function useSound({ settings = DEFAULT_SOUND_SETTINGS }: UseSoundOptions 
     settingsRef.current = settings;
   }, [settings]);
 
+  // Clean up AudioContext on unmount to prevent resource leaks
+  useEffect(() => {
+    return () => {
+      if (audioContextRef.current) {
+        audioContextRef.current.close().catch((err) => {
+          console.warn('Failed to close audio context:', err);
+        });
+        audioContextRef.current = null;
+      }
+    };
+  }, []);
+
   // Initialize audio context on first user interaction
   const getAudioContext = useCallback(() => {
     if (!audioContextRef.current) {

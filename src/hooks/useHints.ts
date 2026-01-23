@@ -1,8 +1,9 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Chess } from 'chess.js';
 import { HintState, HintMove, Square, DEFAULT_MAX_HINTS } from '../types/chess';
 import { getLegalMoves } from '../utils/chess';
 import { getAIMove } from '../utils/openrouter';
+import { useMountedRef } from './useCleanupTimeouts';
 
 interface UseHintsOptions {
   apiKey: string;
@@ -29,16 +30,9 @@ export function useHints({
   });
 
   // Track mounted state to prevent state updates after unmount
-  const isMountedRef = useRef(true);
+  const isMountedRef = useMountedRef();
   // Track current request to handle race conditions
   const requestIdRef = useRef(0);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
 
   const canRequestHint = hintState.hintsUsed < hintState.maxHints && !hintState.isRequestingHint;
 

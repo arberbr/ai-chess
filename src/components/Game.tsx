@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { Chess } from 'chess.js';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,6 +29,7 @@ import { useHints } from '@/hooks/useHints';
 import { useChessClock } from '@/hooks/useChessClock';
 import { usePositionEvaluation } from '@/hooks/usePositionEvaluation';
 import { useSpectatorControls } from '@/hooks/useSpectatorControls';
+import { useCleanupTimeouts } from '@/hooks/useCleanupTimeouts';
 import { SpectatorControls } from '@/components/SpectatorControls';
 import { GameSettings, PieceColor, PieceType, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, Square, IllegalMoveInfo, BoardTheme, PieceSetConfig, SavedGame, CoordinateDisplay } from '@/types/chess';
 import { useSound } from '@/hooks/useSound';
@@ -102,24 +103,8 @@ export const Game: React.FC<GameProps> = ({
   const chessRef = useRef<Chess>(new Chess());
   const gameStartTimeRef = useRef<number>(Date.now());
 
-  // Timeout refs for cleanup to prevent memory leaks
-  const dragMoveTimeoutRef = useRef<number | null>(null);
-  const saveMessageTimeoutRef = useRef<number | null>(null);
-  const isMountedRef = useRef(true);
-
-  // Cleanup timeouts on unmount
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      if (dragMoveTimeoutRef.current !== null) {
-        clearTimeout(dragMoveTimeoutRef.current);
-      }
-      if (saveMessageTimeoutRef.current !== null) {
-        clearTimeout(saveMessageTimeoutRef.current);
-      }
-    };
-  }, []);
+  // Centralized timeout management for cleanup
+  const { isMounted, setTrackedTimeout } = useCleanupTimeouts();
 
   // Sound effects
   const { playSound, playMoveSound } = useSound({ settings: soundSettings });
@@ -445,6 +430,18 @@ export const Game: React.FC<GameProps> = ({
     prevMoveCountRef.current = currentMoveCount;
   }, [gameState.moveHistory.length, gameState.turn, gameState.isGameOver, gameResult, isTimeControlEnabled, startClock, switchPlayer, stopClock]);
 
+  // Handle clock pause/resume when spectator controls are used (AI vs AI mode)
+  React.useEffect(() => {
+    if (!isAIvsAI || !isTimeControlEnabled || gameState.isGameOver || gameResult) return;
+
+    if (spectatorState.isPaused) {
+      stopClock();
+    } else if (gameState.moveHistory.length > 0) {
+      // Resume clock for current player when unpaused (only if game has started)
+      startClock(gameState.turn);
+    }
+  }, [isAIvsAI, isTimeControlEnabled, spectatorState.isPaused, gameState.isGameOver, gameResult, gameState.turn, gameState.moveHistory.length, stopClock, startClock]);
+
   // Generate move commentary when moves are made
   React.useEffect(() => {
     if (!commentaryEnabled || gameState.moveHistory.length === 0) return;
@@ -584,18 +581,13 @@ export const Game: React.FC<GameProps> = ({
     }
     // First select the source square to set up the move
     selectSquare(from);
-    // Then execute the move by selecting the destination
-    // Clear any pending timeout first
-    if (dragMoveTimeoutRef.current !== null) {
-      clearTimeout(dragMoveTimeoutRef.current);
-    }
-    dragMoveTimeoutRef.current = window.setTimeout(() => {
-      if (isMountedRef.current) {
+    // Then execute the move by selecting the destination with slight delay
+    setTrackedTimeout('dragMove', () => {
+      if (isMounted()) {
         selectSquare(to);
       }
-      dragMoveTimeoutRef.current = null;
     }, 10);
-  }, [selectSquare, hintState.currentHint, clearHint]);
+  }, [selectSquare, hintState.currentHint, clearHint, setTrackedTimeout, isMounted]);
 
   const handleEnterAnalysis = () => {
     // Save the move history before entering analysis mode
@@ -646,15 +638,10 @@ export const Game: React.FC<GameProps> = ({
     setSaveGameName('');
 
     // Clear the message after 2 seconds
-    // Clear any pending timeout first
-    if (saveMessageTimeoutRef.current !== null) {
-      clearTimeout(saveMessageTimeoutRef.current);
-    }
-    saveMessageTimeoutRef.current = window.setTimeout(() => {
-      if (isMountedRef.current) {
+    setTrackedTimeout('saveMessage', () => {
+      if (isMounted()) {
         setSaveMessage(null);
       }
-      saveMessageTimeoutRef.current = null;
     }, 2000);
   }, [
     currentSavedGameId,
@@ -666,6 +653,8 @@ export const Game: React.FC<GameProps> = ({
     isTimeControlEnabled,
     gameResult,
     saveGameName,
+    setTrackedTimeout,
+    isMounted,
   ]);
 
   // Determine if board should be flipped (human plays black)

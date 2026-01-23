@@ -11,30 +11,7 @@ import { PlayerStatistics } from '@/components/PlayerStatistics';
 import { AchievementBadges } from '@/components/AchievementBadges';
 import { GameSettings, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, SavedGame, CompletedGame } from '@/types/chess';
 import { useBoardTheme } from '@/hooks/useBoardTheme';
-
-// Safe localStorage getter with error handling
-function safeGetFromStorage<T>(key: string, defaultValue: T): T {
-  try {
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      return JSON.parse(saved) as T;
-    }
-  } catch (error) {
-    console.warn(`Failed to read ${key} from localStorage:`, error);
-  }
-  return defaultValue;
-}
-
-// Safe localStorage setter with error handling
-function safeSetToStorage<T>(key: string, value: T): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch (error) {
-    console.warn(`Failed to save ${key} to localStorage:`, error);
-    return false;
-  }
-}
+import { getFromStorage, setToStorage } from '@/utils/storageUtils';
 
 type AppState =
   | { view: 'setup' }
@@ -56,10 +33,10 @@ const DEFAULT_ANIMATION_SETTINGS: AnimationSettings = {
 function App() {
   const [appState, setAppState] = useState<AppState>({ view: 'setup' });
   const [animationSettings, setAnimationSettings] = useState<AnimationSettings>(() => {
-    return safeGetFromStorage('animation_settings', DEFAULT_ANIMATION_SETTINGS);
+    return getFromStorage('animation_settings', DEFAULT_ANIMATION_SETTINGS);
   });
   const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => {
-    return safeGetFromStorage('sound_settings', DEFAULT_SOUND_SETTINGS);
+    return getFromStorage('sound_settings', DEFAULT_SOUND_SETTINGS);
   });
 
   // Board theme management
@@ -164,12 +141,12 @@ function App() {
 
   const handleAnimationSettingsChange = (newSettings: AnimationSettings) => {
     setAnimationSettings(newSettings);
-    safeSetToStorage('animation_settings', newSettings);
+    setToStorage('animation_settings', newSettings);
   };
 
   const handleSoundSettingsChange = (newSettings: SoundSettings) => {
     setSoundSettings(newSettings);
-    safeSetToStorage('sound_settings', newSettings);
+    setToStorage('sound_settings', newSettings);
   };
 
   if (appState.view === 'game') {

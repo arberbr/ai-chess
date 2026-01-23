@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { generateMoveCommentary, MoveCommentary } from '@/utils/openrouter';
+import { useMountedRef } from './useCleanupTimeouts';
 
 interface UseMoveCommentaryReturn {
   commentaries: Map<number, MoveCommentary>;
@@ -31,7 +32,7 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
   });
 
   // Track mounted state to prevent state updates after unmount
-  const isMountedRef = useRef(true);
+  const isMountedRef = useMountedRef();
   // Use ref to access commentaries without adding to dependency array
   const commentariesRef = useRef(commentaries);
 
@@ -39,19 +40,13 @@ export function useMoveCommentary(): UseMoveCommentaryReturn {
     commentariesRef.current = commentaries;
   }, [commentaries]);
 
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
   const setEnabled = useCallback((enabled: boolean) => {
     setIsEnabled(enabled);
     try {
       localStorage.setItem('chess_move_commentary_enabled', JSON.stringify(enabled));
-    } catch {
-      // Storage error, ignore
+    } catch (error) {
+      // Storage error - log for debugging but don't disrupt user experience
+      console.warn('Failed to save commentary preference to localStorage:', error);
     }
   }, []);
 
