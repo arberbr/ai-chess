@@ -1,0 +1,14 @@
+{
+  "id": "export-formats",
+  "category": "Tools",
+  "title": "Multi-Format Game Export",
+  "description": "Export games in multiple formats beyond PGN (FEN, GIF animation, PDF printable scoresheet, ChessBase format). Supports various use cases for sharing and archiving.",
+  "status": "backlog",
+  "priority": 3,
+  "complexity": "moderate",
+  "dependencies": [
+    "pgn-export"
+  ],
+  "createdAt": "2026-01-22T21:11:12.873Z",
+  "updatedAt": "2026-01-22T21:11:12.873Z"
+}

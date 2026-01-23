@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import type { ThemeSettings, BoardThemeId, PieceSetId, BoardTheme, PieceSetConfig } from '../types/chess';
+import type { ThemeSettings, BoardThemeId, PieceSetId, BoardTheme, PieceSetConfig, CoordinateDisplay } from '../types/chess';
 import { DEFAULT_THEME_SETTINGS } from '../types/chess';
 import { getBoardTheme, getPieceSet } from '../data/themes';
 
@@ -11,6 +11,7 @@ interface UseBoardThemeReturn {
   pieceSet: PieceSetConfig;
   setBoardTheme: (themeId: BoardThemeId) => void;
   setPieceSet: (pieceSetId: PieceSetId) => void;
+  setCoordinateDisplay: (display: CoordinateDisplay) => void;
   resetToDefaults: () => void;
 }
 
@@ -24,7 +25,11 @@ function loadThemeSettings(): ThemeSettings {
         typeof parsed.boardTheme === 'string' &&
         typeof parsed.pieceSet === 'string'
       ) {
-        return parsed;
+        // Handle migration: add coordinateDisplay if missing
+        return {
+          ...DEFAULT_THEME_SETTINGS,
+          ...parsed,
+        };
       }
     }
   } catch {
@@ -63,6 +68,13 @@ export function useBoardTheme(): UseBoardThemeReturn {
     }));
   }, []);
 
+  const setCoordinateDisplay = useCallback((display: CoordinateDisplay) => {
+    setThemeSettings(prev => ({
+      ...prev,
+      coordinateDisplay: display,
+    }));
+  }, []);
+
   const resetToDefaults = useCallback(() => {
     setThemeSettings(DEFAULT_THEME_SETTINGS);
   }, []);
@@ -77,6 +89,7 @@ export function useBoardTheme(): UseBoardThemeReturn {
     pieceSet,
     setBoardTheme,
     setPieceSet,
+    setCoordinateDisplay,
     resetToDefaults,
   };
 }

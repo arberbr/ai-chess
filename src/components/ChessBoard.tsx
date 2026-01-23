@@ -1,10 +1,25 @@
 import { cn } from '@/lib/utils';
-import { Square, Piece, AnimatingMove, AnimationSpeed, ANIMATION_DURATIONS, HintMove, BoardTheme, PieceSetConfig } from '@/types/chess';
+import { Square, Piece, AnimatingMove, AnimationSpeed, ANIMATION_DURATIONS, HintMove, BoardTheme, PieceSetConfig, CoordinateDisplay, BoardAnnotations, AnnotationColor } from '@/types/chess';
 import { getPieceSymbol, FILES, RANKS, getSquareColor } from '@/utils/chess';
 import { Chess } from 'chess.js';
 import { useRef, useEffect, useState, useCallback } from 'react';
 import { useTouchDrag } from '@/hooks/useTouchDrag';
 import { getBoardTheme, getPieceSet } from '@/data/themes';
+
+// Annotation color values for rendering
+const ANNOTATION_COLORS: Record<AnnotationColor, string> = {
+  green: 'rgba(21, 128, 61, 0.8)',   // green-700
+  red: 'rgba(185, 28, 28, 0.8)',     // red-700
+  blue: 'rgba(29, 78, 216, 0.8)',    // blue-700
+  yellow: 'rgba(161, 98, 7, 0.8)',   // yellow-700
+};
+
+const HIGHLIGHT_COLORS: Record<AnnotationColor, string> = {
+  green: 'rgba(34, 197, 94, 0.5)',   // green-500
+  red: 'rgba(239, 68, 68, 0.5)',     // red-500
+  blue: 'rgba(59, 130, 246, 0.5)',   // blue-500
+  yellow: 'rgba(234, 179, 8, 0.5)',  // yellow-500
+};
 
 interface ChessBoardProps {
   chess: Chess;
@@ -21,6 +36,11 @@ interface ChessBoardProps {
   disabled?: boolean;
   boardTheme?: BoardTheme;
   pieceSet?: PieceSetConfig;
+  coordinateDisplay?: CoordinateDisplay;
+  annotations?: BoardAnnotations;
+  onAddArrow?: (from: Square, to: Square) => void;
+  onAddHighlight?: (square: Square) => void;
+  onClearAnnotations?: () => void;
 }
 
 interface SquareProps {
@@ -38,8 +58,11 @@ interface SquareProps {
   isDragSource: boolean;
   isDragTarget: boolean;
   isInvalidTarget: boolean;
+  isHighlighted: boolean;
+  highlightColor?: string;
   onClick: () => void;
   onTouchStart: (e: React.TouchEvent) => void;
+  onContextMenu: (e: React.MouseEvent) => void;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   disabled: boolean;
@@ -62,8 +85,11 @@ const ChessSquare: React.FC<SquareProps> = ({
   isDragSource,
   isDragTarget,
   isInvalidTarget,
+  isHighlighted,
+  highlightColor,
   onClick,
   onTouchStart,
+  onContextMenu,
   onMouseEnter,
   onMouseLeave,
   disabled,
@@ -132,9 +158,18 @@ const ChessSquare: React.FC<SquareProps> = ({
       style={getSquareStyle()}
       onClick={disabled ? undefined : onClick}
       onTouchStart={disabled ? undefined : onTouchStart}
+      onContextMenu={onContextMenu}
       onMouseEnter={disabled ? undefined : onMouseEnter}
       onMouseLeave={disabled ? undefined : onMouseLeave}
     >
+      {/* User highlight indicator (right-click highlight) */}
+      {isHighlighted && highlightColor && (
+        <div
+          className="absolute inset-0 pointer-events-none z-5"
+          style={{ backgroundColor: highlightColor }}
+        />
+      )}
+
       {/* Hint indicator - pulsing ring for emphasis */}
       {(isHintFrom || isHintTo) && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -236,6 +271,11 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   disabled = false,
   boardTheme = defaultTheme,
   pieceSet = defaultPieceSet,
+  coordinateDisplay = 'outside',
+  annotations,
+  onAddArrow,
+  onAddHighlight,
+  onClearAnnotations: _onClearAnnotations,
 }) => {
   const files = flipped ? [...FILES].reverse() : FILES;
   const ranks = flipped ? [...RANKS].reverse() : RANKS;
@@ -244,6 +284,10 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const [dragTargetSquare, setDragTargetSquare] = useState<Square | null>(null);
   const [hoveredSquare, setHoveredSquare] = useState<Square | null>(null);
   const [hoverPreviewMoves, setHoverPreviewMoves] = useState<Square[]>([]);
+
+  // Right-click drawing state for arrows
+  const [rightClickStart, setRightClickStart] = useState<Square | null>(null);
+  const [rightClickCurrent, setRightClickCurrent] = useState<Square | null>(null);
 
   // Handle drag move completion
   const handleDragEnd = useCallback(
@@ -326,6 +370,99 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const handleMouseLeave = useCallback(() => {
     setHoveredSquare(null);
   }, []);
+
+  // Get square from mouse position on the board
+  const getSquareFromPosition = useCallback((clientX: number, clientY: number): Square | null => {
+    if (!boardRef.current) return null;
+    const rect = boardRef.current.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+
+    if (x < 0 || x > rect.width || y < 0 || y > rect.height) return null;
+
+    const squareSize = rect.width / 8;
+    let col = Math.floor(x / squareSize);
+    let row = Math.floor(y / squareSize);
+
+    col = Math.max(0, Math.min(7, col));
+    row = Math.max(0, Math.min(7, row));
+
+    if (flipped) {
+      col = 7 - col;
+      row = 7 - row;
+    }
+
+    const file = FILES[col];
+    const rank = 8 - row;
+    return `${file}${rank}` as Square;
+  }, [flipped]);
+
+  // Handle right-click on a square (for drawing arrows/highlights)
+  const handleContextMenu = useCallback((e: React.MouseEvent, square: Square) => {
+    e.preventDefault();
+    if (!onAddArrow && !onAddHighlight) return;
+
+    // Start tracking for arrow drawing
+    setRightClickStart(square);
+    setRightClickCurrent(square);
+  }, [onAddArrow, onAddHighlight]);
+
+  // Handle mouse move during right-click (for arrow preview)
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (rightClickStart) {
+      const square = getSquareFromPosition(e.clientX, e.clientY);
+      if (square) {
+        setRightClickCurrent(square);
+      }
+    }
+  }, [rightClickStart, getSquareFromPosition]);
+
+  // Handle mouse up after right-click (complete arrow or add highlight)
+  const handleMouseUp = useCallback((e: React.MouseEvent) => {
+    if (e.button === 2 && rightClickStart) {
+      const endSquare = getSquareFromPosition(e.clientX, e.clientY);
+
+      if (endSquare) {
+        if (rightClickStart === endSquare) {
+          // Single square click - add/toggle highlight
+          onAddHighlight?.(endSquare);
+        } else {
+          // Drag from one square to another - add arrow
+          onAddArrow?.(rightClickStart, endSquare);
+        }
+      }
+
+      setRightClickStart(null);
+      setRightClickCurrent(null);
+    }
+  }, [rightClickStart, getSquareFromPosition, onAddArrow, onAddHighlight]);
+
+  // Clear right-click state on mouse leave from board
+  const handleBoardMouseLeave = useCallback(() => {
+    if (rightClickStart) {
+      setRightClickStart(null);
+      setRightClickCurrent(null);
+    }
+  }, [rightClickStart]);
+
+  // Get position for SVG arrow rendering (center of square)
+  const getSquareCenter = useCallback((square: Square): { x: number; y: number } => {
+    const file = square[0];
+    const rank = parseInt(square[1]);
+    let col = FILES.indexOf(file);
+    let row = 8 - rank;
+
+    if (flipped) {
+      col = 7 - col;
+      row = 7 - row;
+    }
+
+    // Return percentage-based coordinates (0-100)
+    return {
+      x: (col + 0.5) * 12.5,
+      y: (row + 0.5) * 12.5,
+    };
+  }, [flipped]);
 
   // Update drag target square based on current touch position
   useEffect(() => {
@@ -412,30 +549,45 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     };
   };
 
+  // Determine if inside coordinates should show on a specific square
+  const shouldShowInsideRank = (_rankIdx: number, fileIdx: number) => {
+    return coordinateDisplay === 'inside' && fileIdx === 0;
+  };
+
+  const shouldShowInsideFile = (rankIdx: number, _fileIdx: number) => {
+    return coordinateDisplay === 'inside' && rankIdx === 7;
+  };
+
   return (
     <div
-      className="inline-block rounded-xl overflow-hidden shadow-2xl shadow-black/30 touch-none"
+      className="inline-block rounded-xl overflow-hidden shadow-2xl shadow-black/30 touch-none select-none"
       style={{ borderColor: boardTheme.colors.border }}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleBoardMouseLeave}
+      onContextMenu={(e) => e.preventDefault()}
     >
       {/* Board with coordinates */}
       <div className="flex">
-        {/* Left rank labels - hidden on very small screens, smaller on mobile */}
-        <div
-          className="hidden xs:flex flex-col justify-around px-1 sm:px-2 text-[10px] sm:text-xs font-medium"
-          style={{
-            backgroundColor: boardTheme.colors.coordinatesBg,
-            color: boardTheme.colors.coordinates,
-            opacity: 0.9
-          }}
-        >
-          {ranks.map((rank) => (
-            <div key={rank} className="h-[11vw] max-h-[68px] min-h-[44px] sm:h-14 md:h-16 flex items-center justify-center">
-              {rank}
-            </div>
-          ))}
-        </div>
+        {/* Left rank labels - only show in 'outside' mode */}
+        {coordinateDisplay === 'outside' && (
+          <div
+            className="hidden xs:flex flex-col justify-around px-1 sm:px-2 text-[10px] sm:text-xs font-medium"
+            style={{
+              backgroundColor: boardTheme.colors.coordinatesBg,
+              color: boardTheme.colors.coordinates,
+              opacity: 0.9
+            }}
+          >
+            {ranks.map((rank) => (
+              <div key={rank} className="h-[11vw] max-h-[68px] min-h-[44px] sm:h-14 md:h-16 flex items-center justify-center">
+                {rank}
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Chess board */}
         <div>
@@ -461,32 +613,59 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                 const isDragSource = dragState.isDragging && dragState.sourceSquare === square;
                 const isDragTarget = dragTargetSquare === square;
                 const isInvalidTarget = invalidMoveSquare === square;
+                const showInsideRank = shouldShowInsideRank(rankIdx, fileIdx);
+                const showInsideFile = shouldShowInsideFile(rankIdx, fileIdx);
+                const highlight = annotations?.highlights.find(h => h.square === square);
+                const isHighlighted = !!highlight;
+                const highlightColor = highlight ? HIGHLIGHT_COLORS[highlight.color] : undefined;
 
                 return (
-                  <ChessSquare
-                    key={square}
-                    square={square}
-                    piece={piece}
-                    isLight={isLight}
-                    isSelected={isSelected}
-                    isLegalMove={isLegalMove}
-                    isHoverPreviewMove={isHoverPreviewMove}
-                    isHoveredPiece={isHoveredPiece}
-                    isLastMove={isLastMove}
-                    isAnimatingFrom={isAnimatingFrom}
-                    isHintFrom={isHintFrom}
-                    isHintTo={isHintTo}
-                    isDragSource={isDragSource}
-                    isDragTarget={isDragTarget}
-                    isInvalidTarget={isInvalidTarget}
-                    onClick={() => onSquareClick(square)}
-                    onTouchStart={(e) => handleTouchStart(e, square, piece ? getPieceSymbol(piece) : null)}
-                    onMouseEnter={() => handleMouseEnter(square)}
-                    onMouseLeave={handleMouseLeave}
-                    disabled={disabled}
-                    theme={boardTheme}
-                    pieceSet={pieceSet}
-                  />
+                  <div key={square} className="relative">
+                    <ChessSquare
+                      square={square}
+                      piece={piece}
+                      isLight={isLight}
+                      isSelected={isSelected}
+                      isLegalMove={isLegalMove}
+                      isHoverPreviewMove={isHoverPreviewMove}
+                      isHoveredPiece={isHoveredPiece}
+                      isLastMove={isLastMove}
+                      isAnimatingFrom={isAnimatingFrom}
+                      isHintFrom={isHintFrom}
+                      isHintTo={isHintTo}
+                      isDragSource={isDragSource}
+                      isDragTarget={isDragTarget}
+                      isInvalidTarget={isInvalidTarget}
+                      isHighlighted={isHighlighted}
+                      highlightColor={highlightColor}
+                      onClick={() => onSquareClick(square)}
+                      onTouchStart={(e) => handleTouchStart(e, square, piece ? getPieceSymbol(piece) : null)}
+                      onContextMenu={(e) => handleContextMenu(e, square)}
+                      onMouseEnter={() => handleMouseEnter(square)}
+                      onMouseLeave={handleMouseLeave}
+                      disabled={disabled}
+                      theme={boardTheme}
+                      pieceSet={pieceSet}
+                    />
+                    {/* Inside coordinates - rank on left edge squares */}
+                    {showInsideRank && (
+                      <span
+                        className="absolute top-0.5 left-0.5 text-[8px] sm:text-[10px] font-semibold pointer-events-none select-none z-10"
+                        style={{ color: isLight ? boardTheme.colors.darkSquare : boardTheme.colors.lightSquare }}
+                      >
+                        {rank}
+                      </span>
+                    )}
+                    {/* Inside coordinates - file on bottom edge squares */}
+                    {showInsideFile && (
+                      <span
+                        className="absolute bottom-0.5 right-0.5 text-[8px] sm:text-[10px] font-semibold pointer-events-none select-none z-10"
+                        style={{ color: isLight ? boardTheme.colors.darkSquare : boardTheme.colors.lightSquare }}
+                      >
+                        {file}
+                      </span>
+                    )}
+                  </div>
                 );
               })
             )}
@@ -510,26 +689,125 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                 </span>
               </div>
             )}
+
+            {/* Arrow overlay SVG */}
+            {((annotations?.arrows && annotations.arrows.length > 0) || (rightClickStart && rightClickCurrent && rightClickStart !== rightClickCurrent)) && (
+              <svg
+                className="absolute inset-0 w-full h-full pointer-events-none z-30"
+                viewBox="0 0 100 100"
+                data-testid="arrow-overlay"
+              >
+                <defs>
+                  {/* Arrow markers for each color */}
+                  <marker
+                    id="arrow-green"
+                    markerWidth="4"
+                    markerHeight="4"
+                    refX="2"
+                    refY="2"
+                    orient="auto"
+                    markerUnits="strokeWidth"
+                  >
+                    <polygon points="0,0 4,2 0,4" fill={ANNOTATION_COLORS.green} />
+                  </marker>
+                  <marker
+                    id="arrow-red"
+                    markerWidth="4"
+                    markerHeight="4"
+                    refX="2"
+                    refY="2"
+                    orient="auto"
+                    markerUnits="strokeWidth"
+                  >
+                    <polygon points="0,0 4,2 0,4" fill={ANNOTATION_COLORS.red} />
+                  </marker>
+                  <marker
+                    id="arrow-blue"
+                    markerWidth="4"
+                    markerHeight="4"
+                    refX="2"
+                    refY="2"
+                    orient="auto"
+                    markerUnits="strokeWidth"
+                  >
+                    <polygon points="0,0 4,2 0,4" fill={ANNOTATION_COLORS.blue} />
+                  </marker>
+                  <marker
+                    id="arrow-yellow"
+                    markerWidth="4"
+                    markerHeight="4"
+                    refX="2"
+                    refY="2"
+                    orient="auto"
+                    markerUnits="strokeWidth"
+                  >
+                    <polygon points="0,0 4,2 0,4" fill={ANNOTATION_COLORS.yellow} />
+                  </marker>
+                </defs>
+
+                {/* Render saved arrows */}
+                {annotations?.arrows.map((arrow, index) => {
+                  const from = getSquareCenter(arrow.from);
+                  const to = getSquareCenter(arrow.to);
+                  return (
+                    <line
+                      key={`arrow-${index}`}
+                      x1={from.x}
+                      y1={from.y}
+                      x2={to.x}
+                      y2={to.y}
+                      stroke={ANNOTATION_COLORS[arrow.color]}
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      markerEnd={`url(#arrow-${arrow.color})`}
+                      opacity="0.9"
+                    />
+                  );
+                })}
+
+                {/* Render preview arrow during right-click drag */}
+                {rightClickStart && rightClickCurrent && rightClickStart !== rightClickCurrent && (() => {
+                  const from = getSquareCenter(rightClickStart);
+                  const to = getSquareCenter(rightClickCurrent);
+                  return (
+                    <line
+                      x1={from.x}
+                      y1={from.y}
+                      x2={to.x}
+                      y2={to.y}
+                      stroke={ANNOTATION_COLORS.green}
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      markerEnd="url(#arrow-green)"
+                      opacity="0.7"
+                      strokeDasharray="4,2"
+                    />
+                  );
+                })()}
+              </svg>
+            )}
           </div>
 
-          {/* Bottom file labels - smaller text on mobile */}
-          <div
-            className="flex py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium"
-            style={{
-              backgroundColor: boardTheme.colors.coordinatesBg,
-              color: boardTheme.colors.coordinates,
-              opacity: 0.9
-            }}
-          >
-            {files.map((file) => (
-              <div
-                key={file}
-                className="w-[11vw] max-w-[68px] min-w-[44px] sm:w-14 md:w-16 text-center"
-              >
-                {file}
-              </div>
-            ))}
-          </div>
+          {/* Bottom file labels - only show in 'outside' mode */}
+          {coordinateDisplay === 'outside' && (
+            <div
+              className="flex py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium"
+              style={{
+                backgroundColor: boardTheme.colors.coordinatesBg,
+                color: boardTheme.colors.coordinates,
+                opacity: 0.9
+              }}
+            >
+              {files.map((file) => (
+                <div
+                  key={file}
+                  className="w-[11vw] max-w-[68px] min-w-[44px] sm:w-14 md:w-16 text-center"
+                >
+                  {file}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

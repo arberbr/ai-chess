@@ -6,9 +6,7 @@
   "status": "backlog",
   "priority": 3,
   "complexity": "complex",
-  "dependencies": [
-    "game-sharing"
-  ],
   "createdAt": "2026-01-22T21:11:12.877Z",
-  "updatedAt": "2026-01-22T21:11:12.877Z"
+  "updatedAt": "2026-01-22T21:11:12.877Z",
+  "descriptionHistory": []
 }

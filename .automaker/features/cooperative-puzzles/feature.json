@@ -6,9 +6,7 @@
   "status": "backlog",
   "priority": 3,
   "complexity": "simple",
-  "dependencies": [
-    "chess-puzzle-mode"
-  ],
   "createdAt": "2026-01-22T21:11:12.876Z",
-  "updatedAt": "2026-01-22T21:11:12.876Z"
+  "updatedAt": "2026-01-22T21:11:12.876Z",
+  "descriptionHistory": []
 }

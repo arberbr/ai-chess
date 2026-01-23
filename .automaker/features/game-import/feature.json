@@ -3,12 +3,10 @@
   "category": "Tools",
   "title": "PGN Game Import",
   "description": "Import games from PGN files or text to analyze, replay, or continue playing from specific positions. Supports batch import and automatic game detection.",
-  "status": "backlog",
+  "status": "implemented",
   "priority": 2,
   "complexity": "moderate",
-  "dependencies": [
-    "pgn-export"
-  ],
   "createdAt": "2026-01-22T21:11:12.863Z",
-  "updatedAt": "2026-01-22T21:11:12.863Z"
+  "updatedAt": "2026-01-23T00:00:00.000Z",
+  "descriptionHistory": []
 }

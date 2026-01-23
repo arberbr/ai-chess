@@ -1,0 +1,13 @@
+{
+  "id": "board-editor",
+  "category": "Tools",
+  "title": "Advanced Position Editor",
+  "description": "Comprehensive board editor for creating custom positions with piece placement, turn selection, castling rights, and en passant configuration. Validates legality and exports FEN.",
+  "status": "in_progress",
+  "priority": 2,
+  "complexity": "moderate",
+  "createdAt": "2026-01-22T21:11:12.853Z",
+  "updatedAt": "2026-01-22T22:55:14.769Z",
+  "descriptionHistory": [],
+  "startedAt": "2026-01-22T22:56:17.813Z"
+}

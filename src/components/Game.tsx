@@ -30,7 +30,7 @@ import { useChessClock } from '@/hooks/useChessClock';
 import { usePositionEvaluation } from '@/hooks/usePositionEvaluation';
 import { useSpectatorControls } from '@/hooks/useSpectatorControls';
 import { SpectatorControls } from '@/components/SpectatorControls';
-import { GameSettings, PieceColor, PieceType, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, Square, IllegalMoveInfo, BoardTheme, PieceSetConfig, SavedGame } from '@/types/chess';
+import { GameSettings, PieceColor, PieceType, AnimationSettings, SoundSettings, DEFAULT_SOUND_SETTINGS, Square, IllegalMoveInfo, BoardTheme, PieceSetConfig, SavedGame, CoordinateDisplay } from '@/types/chess';
 import { useSound } from '@/hooks/useSound';
 import { MoveResult } from '@/hooks/useChessGame';
 import { ArrowLeft, RotateCcw, Undo2, Bot, User, Search, Lightbulb, Flag, Handshake, RefreshCw, Clock, ChevronDown, ChevronUp, Menu, BarChart3, Activity, Save, Download } from 'lucide-react';
@@ -40,6 +40,13 @@ import { saveGame, updateSavedGame } from '@/utils/savedGames';
 import { saveCompletedGame, getCompletedGames } from '@/utils/completedGames';
 import { downloadPGN } from '@/utils/pgnExport';
 import { getBoardTheme, getPieceSet } from '@/data/themes';
+import { useAchievements } from '@/hooks/useAchievements';
+import { AchievementNotification } from '@/components/AchievementNotification';
+import { useBoardAnnotations } from '@/hooks/useBoardAnnotations';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useEloRating } from '@/hooks/useEloRating';
+import { useMoveCommentary } from '@/hooks/useMoveCommentary';
+import { MoveCommentaryDisplay } from '@/components/MoveCommentaryDisplay';
 
 // Default theme and piece set
 const defaultBoardTheme = getBoardTheme('classic');
@@ -53,6 +60,7 @@ interface GameProps {
   onBackToSetup: () => void;
   boardTheme?: BoardTheme;
   pieceSet?: PieceSetConfig;
+  coordinateDisplay?: CoordinateDisplay;
   savedGame?: SavedGame;
   initialFen?: string;
 }
@@ -75,6 +83,7 @@ export const Game: React.FC<GameProps> = ({
   onBackToSetup,
   boardTheme = defaultBoardTheme,
   pieceSet = defaultPieceSet,
+  coordinateDisplay = 'outside',
   savedGame,
   initialFen,
 }) => {
@@ -95,6 +104,34 @@ export const Game: React.FC<GameProps> = ({
 
   // Sound effects
   const { playSound, playMoveSound } = useSound({ settings: soundSettings });
+
+  // Achievement system
+  const {
+    recentUnlocks,
+    checkForNewAchievements,
+    dismissUnlockNotification,
+    clearNewAchievementFlags,
+  } = useAchievements();
+
+  // Board annotations (arrows and highlights)
+  const {
+    annotations,
+    addArrow,
+    addHighlight,
+    clearAnnotations,
+  } = useBoardAnnotations();
+
+  // ELO rating system
+  const { recordGameResult: recordEloResult } = useEloRating();
+
+  // Move commentary system
+  const {
+    isEnabled: commentaryEnabled,
+    setEnabled: setCommentaryEnabled,
+    generateCommentary,
+    getCommentary,
+    clearCommentaries,
+  } = useMoveCommentary();
 
   // Track the current opening name ref for timeout saves
   const lastOpeningNameRef = useRef<string | undefined>(undefined);
@@ -175,7 +212,7 @@ export const Game: React.FC<GameProps> = ({
     }
 
     // Auto-save completed game to history
-    saveCompletedGame(
+    const completedGame = saveCompletedGame(
       chessRef.current.fen(),
       chessRef.current.history(),
       settings,
@@ -183,7 +220,30 @@ export const Game: React.FC<GameProps> = ({
       openingName,
       gameStartTimeRef.current
     );
-  }, [stopClock, playSound, settings]);
+
+    // Check for new achievements after game completion
+    if (settings.mode === 'human-vs-ai') {
+      // Small delay to ensure localStorage is updated
+      setTimeout(() => {
+        checkForNewAchievements(completedGame);
+      }, 100);
+
+      // Record ELO rating change for human vs AI games
+      const humanColor = settings.whitePlayer.type === 'human' ? 'white' : 'black';
+      const aiPlayer = humanColor === 'white' ? settings.blackPlayer : settings.whitePlayer;
+      const aiDifficulty = aiPlayer.stockfishLevel || aiPlayer.difficulty || 'intermediate';
+      const aiEngine = aiPlayer.engine;
+
+      let eloResult: 'win' | 'loss' | 'draw' = 'draw';
+      if (result.toLowerCase().includes(`${humanColor} wins`)) {
+        eloResult = 'win';
+      } else if (result.toLowerCase().includes('wins') && !result.toLowerCase().includes(`${humanColor} wins`)) {
+        eloResult = 'loss';
+      }
+
+      recordEloResult(eloResult, aiDifficulty, aiEngine, completedGame.id);
+    }
+  }, [stopClock, playSound, settings, checkForNewAchievements, recordEloResult]);
 
   // Spectator controls for AI vs AI mode - must be before useChessGame
   const isAIvsAI = settings.mode === 'ai-vs-ai';
@@ -285,6 +345,21 @@ export const Game: React.FC<GameProps> = ({
     }
   }, [gameState.fen, showEvaluation, gameState.isGameOver, gameResult, analyzePosition]);
 
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    shortcuts: {
+      onUndo: undoMove,
+      onReset: resetGame,
+      onFlipBoard: () => {}, // Board flip is based on player color, not manual
+      onHint: canRequestHint ? () => requestHint(chessRef.current) : undefined,
+      onBack: onBackToSetup,
+      onClearAnnotations: clearAnnotations,
+      onToggleEvaluation: () => setShowEvaluation(prev => !prev),
+      onToggleMoveHistory: () => setShowMoveHistory(prev => !prev),
+    },
+    enabled: !isAnalysisMode, // Disable during analysis mode
+  });
+
   // Play game start sound on mount
   React.useEffect(() => {
     playSound('gameStart');
@@ -319,6 +394,31 @@ export const Game: React.FC<GameProps> = ({
 
     prevMoveCountRef.current = currentMoveCount;
   }, [gameState.moveHistory.length, gameState.turn, gameState.isGameOver, gameResult, isTimeControlEnabled, startClock, switchPlayer, stopClock]);
+
+  // Generate move commentary when moves are made
+  React.useEffect(() => {
+    if (!commentaryEnabled || gameState.moveHistory.length === 0) return;
+
+    const lastMoveIndex = gameState.moveHistory.length - 1;
+    const lastMoveSan = gameState.moveHistory[lastMoveIndex];
+    const isWhiteMove = lastMoveIndex % 2 === 0;
+
+    // Get FEN from before the last move was made (we need position history)
+    const fenBeforeMove = positionHistory[lastMoveIndex] || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+    // Generate commentary for the last move
+    if (lastMove && apiKey) {
+      const uciMove = lastMove.from + lastMove.to;
+      generateCommentary(apiKey, fenBeforeMove, uciMove, lastMoveSan, lastMoveIndex, isWhiteMove);
+    }
+  }, [gameState.moveHistory.length, commentaryEnabled, apiKey, lastMove, positionHistory, generateCommentary]);
+
+  // Clear commentaries on game reset
+  React.useEffect(() => {
+    if (gameState.moveHistory.length === 0) {
+      clearCommentaries();
+    }
+  }, [gameState.moveHistory.length, clearCommentaries]);
 
   // Keyboard shortcuts for spectator controls (AI vs AI mode only)
   React.useEffect(() => {
@@ -979,6 +1079,11 @@ export const Game: React.FC<GameProps> = ({
                 }
                 boardTheme={boardTheme}
                 pieceSet={pieceSet}
+                coordinateDisplay={coordinateDisplay}
+                annotations={annotations}
+                onAddArrow={addArrow}
+                onAddHighlight={addHighlight}
+                onClearAnnotations={clearAnnotations}
               />
             </div>
 
@@ -1258,6 +1363,16 @@ export const Game: React.FC<GameProps> = ({
               <MoveHistory moves={gameState.moveHistory} />
             </div>
 
+            {/* Move Commentary - Only when API key is available */}
+            {apiKey && settings.mode === 'human-vs-ai' && (
+              <MoveCommentaryDisplay
+                commentary={gameState.moveHistory.length > 0 ? getCommentary(gameState.moveHistory.length - 1) : undefined}
+                isEnabled={commentaryEnabled}
+                onToggleEnabled={setCommentaryEnabled}
+                compact
+              />
+            )}
+
             {/* Instructions - Hide on very small screens */}
             {settings.mode === 'human-vs-ai' && !gameState.isGameOver && (
               <Card className="glass-card hidden sm:block">
@@ -1317,6 +1432,13 @@ export const Game: React.FC<GameProps> = ({
         pieceColor={pendingPromotion?.color || 'w'}
         onSelect={completePromotion}
         onCancel={cancelPromotion}
+      />
+
+      {/* Achievement Notifications */}
+      <AchievementNotification
+        unlocks={recentUnlocks}
+        onDismiss={dismissUnlockNotification}
+        onDismissAll={clearNewAchievementFlags}
       />
     </div>
   );

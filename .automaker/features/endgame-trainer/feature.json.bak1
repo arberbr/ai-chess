@@ -1,0 +1,14 @@
+{
+  "id": "endgame-trainer",
+  "category": "Training",
+  "title": "Endgame Technique Trainer",
+  "description": "Dedicated training module for essential endgames (K+Q vs K, K+R vs K, pawn endgames). Provides optimal play feedback and tracks proficiency in each endgame type.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "moderate",
+  "dependencies": [
+    "chess-puzzle-mode"
+  ],
+  "createdAt": "2026-01-22T21:11:12.847Z",
+  "updatedAt": "2026-01-22T21:11:12.847Z"
+}

@@ -3,17 +3,26 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { BoardThemeId, PieceSetId, BoardTheme, PieceSetConfig } from '@/types/chess';
+import type { BoardThemeId, PieceSetId, BoardTheme, PieceSetConfig, CoordinateDisplay } from '@/types/chess';
 import { BOARD_THEMES, PIECE_SETS, getBoardTheme, getPieceSet, getAvailableThemeIds, getAvailablePieceSetIds } from '@/data/themes';
 import { Check, RotateCcw, Palette } from 'lucide-react';
 
 interface ThemeCustomizerProps {
   currentBoardTheme: BoardThemeId;
   currentPieceSet: PieceSetId;
+  currentCoordinateDisplay?: CoordinateDisplay;
   onBoardThemeChange: (themeId: BoardThemeId) => void;
   onPieceSetChange: (pieceSetId: PieceSetId) => void;
+  onCoordinateDisplayChange?: (display: CoordinateDisplay) => void;
   onReset: () => void;
 }
+
+// Coordinate display options configuration
+const COORDINATE_DISPLAY_OPTIONS: { id: CoordinateDisplay; name: string; description: string }[] = [
+  { id: 'outside', name: 'Outside', description: 'Coordinates on board edges' },
+  { id: 'inside', name: 'Inside', description: 'Coordinates on corner squares' },
+  { id: 'hidden', name: 'Hidden', description: 'No coordinates shown' },
+];
 
 // Mini board preview component
 const BoardPreview: React.FC<{
@@ -163,12 +172,15 @@ const PieceSetOption: React.FC<{
 export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
   currentBoardTheme,
   currentPieceSet,
+  currentCoordinateDisplay = 'outside',
   onBoardThemeChange,
   onPieceSetChange,
+  onCoordinateDisplayChange,
   onReset,
 }) => {
   const [previewTheme, setPreviewTheme] = useState<BoardThemeId>(currentBoardTheme);
   const [previewPieceSet, setPreviewPieceSet] = useState<PieceSetId>(currentPieceSet);
+  const [previewCoordinateDisplay, setPreviewCoordinateDisplay] = useState<CoordinateDisplay>(currentCoordinateDisplay);
 
   const boardTheme = useMemo(() => getBoardTheme(previewTheme), [previewTheme]);
   const pieceSet = useMemo(() => getPieceSet(previewPieceSet), [previewPieceSet]);
@@ -186,13 +198,19 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
     onPieceSetChange(pieceSetId);
   };
 
+  const handleCoordinateDisplaySelect = (display: CoordinateDisplay) => {
+    setPreviewCoordinateDisplay(display);
+    onCoordinateDisplayChange?.(display);
+  };
+
   const handleReset = () => {
     setPreviewTheme('classic');
     setPreviewPieceSet('classical');
+    setPreviewCoordinateDisplay('outside');
     onReset();
   };
 
-  const hasChanges = previewTheme !== 'classic' || previewPieceSet !== 'classical';
+  const hasChanges = previewTheme !== 'classic' || previewPieceSet !== 'classical' || previewCoordinateDisplay !== 'outside';
 
   return (
     <Card className="w-full max-w-2xl">
@@ -247,6 +265,34 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
           </div>
         </div>
 
+        {/* Coordinate Display Selection */}
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium text-foreground">Board Coordinates</h3>
+          <div className="grid grid-cols-3 gap-2">
+            {COORDINATE_DISPLAY_OPTIONS.map(option => (
+              <button
+                key={option.id}
+                onClick={() => handleCoordinateDisplaySelect(option.id)}
+                className={cn(
+                  'relative flex flex-col items-center gap-1 p-3 rounded-lg border-2 transition-all duration-200',
+                  'hover:scale-[1.02] hover:shadow-md',
+                  previewCoordinateDisplay === option.id
+                    ? 'border-primary bg-primary/10 shadow-sm'
+                    : 'border-border hover:border-primary/50'
+                )}
+              >
+                {previewCoordinateDisplay === option.id && (
+                  <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                    <Check className="w-3 h-3 text-primary-foreground" />
+                  </div>
+                )}
+                <span className="text-sm font-medium text-foreground">{option.name}</span>
+                <span className="text-xs text-muted-foreground text-center">{option.description}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Reset Button */}
         {hasChanges && (
           <div className="flex justify-end pt-2">
@@ -270,8 +316,10 @@ export const ThemeCustomizer: React.FC<ThemeCustomizerProps> = ({
 export const ThemeCustomizerCompact: React.FC<ThemeCustomizerProps> = ({
   currentBoardTheme,
   currentPieceSet,
+  currentCoordinateDisplay = 'outside',
   onBoardThemeChange,
   onPieceSetChange,
+  onCoordinateDisplayChange,
   onReset,
 }) => {
   const boardTheme = useMemo(() => getBoardTheme(currentBoardTheme), [currentBoardTheme]);
@@ -314,8 +362,21 @@ export const ThemeCustomizerCompact: React.FC<ThemeCustomizerProps> = ({
         </Select>
       </div>
 
+      {/* Coordinate Display */}
+      <Select
+        label="Board Coordinates"
+        value={currentCoordinateDisplay}
+        onChange={(e) => onCoordinateDisplayChange?.(e.target.value as CoordinateDisplay)}
+      >
+        {COORDINATE_DISPLAY_OPTIONS.map(option => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
+      </Select>
+
       {/* Reset */}
-      {(currentBoardTheme !== 'classic' || currentPieceSet !== 'classical') && (
+      {(currentBoardTheme !== 'classic' || currentPieceSet !== 'classical' || currentCoordinateDisplay !== 'outside') && (
         <Button
           variant="ghost"
           size="sm"

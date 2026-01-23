@@ -8,6 +8,8 @@ import {
   getPerformanceRating,
   GameResult,
 } from '@/utils/playerStats';
+import { EloRatingDisplay } from '@/components/EloRatingDisplay';
+import { useEloRating } from '@/hooks/useEloRating';
 import {
   ArrowLeft,
   Trophy,
@@ -160,6 +162,7 @@ const StatCard: React.FC<{
 
 export const PlayerStatistics: React.FC<PlayerStatisticsProps> = ({ onBack }) => {
   const stats = useMemo(() => getPlayerStatistics(), []);
+  const { rating: eloRating, resetRating } = useEloRating();
 
   const performanceRating = getPerformanceRating(stats.winRate);
 
@@ -265,6 +268,9 @@ export const PlayerStatistics: React.FC<PlayerStatisticsProps> = ({ onBack }) =>
                   </div>
                 </div>
               </div>
+
+              {/* ELO Rating */}
+              <EloRatingDisplay rating={eloRating} onReset={resetRating} />
 
               {/* Key Stats Grid */}
               <div className="grid grid-cols-2 gap-3">

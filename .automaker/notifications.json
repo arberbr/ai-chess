@@ -53,6 +53,28 @@
       "read": false,
       "dismissed": true,
       "projectPath": "D:\\_CODE/ai-chess"
+    },
+    {
+      "id": "2e1163bb-f571-4fec-a03c-238252d983bc",
+      "type": "feature_verified",
+      "title": "Feature Verified",
+      "message": "\"achievement-system\" has been verified and is complete.",
+      "createdAt": "2026-01-22T21:42:13.043Z",
+      "read": false,
+      "dismissed": true,
+      "featureId": "achievement-system",
+      "projectPath": "D:\\_CODE/ai-chess"
+    },
+    {
+      "id": "b1491284-c34f-4852-8b67-08cf225dde37",
+      "type": "feature_verified",
+      "title": "Feature Verified",
+      "message": "\"ai-personality-modes\" has been verified and is complete.",
+      "createdAt": "2026-01-22T21:51:01.370Z",
+      "read": false,
+      "dismissed": true,
+      "featureId": "ai-personality-modes",
+      "projectPath": "D:\\_CODE/ai-chess"
     }
   ]
 }

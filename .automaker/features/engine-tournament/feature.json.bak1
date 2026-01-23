@@ -1,0 +1,15 @@
+{
+  "id": "engine-tournament",
+  "category": "AI",
+  "title": "AI Model Tournament Mode",
+  "description": "Run tournaments between different LLM models to compare chess playing strength. Generates rankings and statistics showing which models perform best at chess.",
+  "status": "backlog",
+  "priority": 2,
+  "complexity": "complex",
+  "dependencies": [
+    "tournament-mode",
+    "multi-model-comparison"
+  ],
+  "createdAt": "2026-01-22T21:11:12.880Z",
+  "updatedAt": "2026-01-22T21:11:12.880Z"
+}
